@@ -1,9 +1,4 @@
-"""Согласованность структуры ядра: списки модулей в инструментах и флаги в окружении тестов.
-
-Ядро — плоские модули в корне, и их перечисляют четыре места: фасад (принудительный веб-режим), статическая
-проверка, сборка архива и каркас тестов. Модуль, забытый в сборке архива, — ImportError на платформе; забытый в
-фасаде — пакетный режим в веб-процессе.
-"""
+"""Проверка состава пакетной сборки, модулей приложения и флагов тестового окружения."""
 
 from __future__ import annotations
 
@@ -31,7 +26,7 @@ class ModuleListsTest(unittest.TestCase):
         tests_list = harness.CORE_MODULES
         self.assertEqual(tests_list[-2:], ["probe", "solution"])
         self.assertEqual(list_literal("tools/make_submission.py", "CORE"), tests_list)
-        self.assertEqual(list_literal("tools/check_core.py", "CORE"), tests_list + ["assistant"])
+        self.assertEqual(list_literal("tools/check_core.py", "CORE"), tests_list + ["corpus", "assistant"])
         self.assertEqual(list_literal("assistant.py", "_CORE_MODULES"), tests_list[:-2])
 
     def test_every_root_module_listed(self) -> None:

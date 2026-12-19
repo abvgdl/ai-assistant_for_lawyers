@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 # Упоминания документов компании в тексте ответа: (шаблон, признак метки документа в базе)
-_COMPANY_MENTIONS = [
+_DEMO_COMPANY_MENTIONS = [
     (r"доп\w*\.?\s+соглашени\w*\s*(?:№\s*)?1\b", "Доп соглашение 1"),
     (r"ПТ-05(?:/2023)?|Альфа-Трейдинг", "ПТ-05-2023"),
     (r"А-08(?:/2024)?|Северн\w*\s+Склад", "А-08-2024"),
@@ -46,11 +46,10 @@ def expand_nums(raw: str) -> list[str]:
     return out
 
 
-def mentions(kb: KB, text: str, qtext: str) -> list[tuple[int, int, Doc]]:
-    """Упоминания документов в ответе: (начало, конец, документ). Общие слова «договор», «Регламент» без
-    уточнения относятся к последнему упомянутому договору / редакции регламента, иначе — по дате события."""
+def _demo_mentions(kb: KB, text: str, qtext: str) -> list[tuple[int, int, Doc]]:
+    """Старые псевдонимы и редакции только для воспроизведения результатов хакатона."""
     raw: list[tuple[int, int, str, str | None]] = []   # (начало, конец, ключ, уточнение)
-    for pat, key in _COMPANY_MENTIONS:
+    for pat, key in _DEMO_COMPANY_MENTIONS:
         for m in re.finditer(pat, text, re.I):
             qual = None
             if key == "Регламент":
@@ -88,6 +87,30 @@ def mentions(kb: KB, text: str, qtext: str) -> list[tuple[int, int, Doc]]:
                 last_contract = doc
         if doc is not None:
             found.append((s, e, doc))
+    return found
+
+
+def _number_mentions(kb: KB, text: str) -> list[tuple[int, int, Doc]]:
+    """Для своих документов связываем только однозначный номер из заголовка."""
+    def key(match: re.Match) -> str:
+        return next(part for part in match.groups() if part).casefold().replace("/", "-")
+
+    numbers: dict[str, list[Doc]] = {}
+    for doc in kb.company:
+        match = _CODE_RE.search(doc.title)
+        if match:
+            numbers.setdefault(key(match), []).append(doc)
+    found = []
+    for match in _CODE_RE.finditer(text):
+        candidates = numbers.get(key(match), [])
+        if len(candidates) == 1:
+            found.append((match.start(), match.end(), candidates[0]))
+    return found
+
+
+def mentions(kb: KB, text: str, qtext: str) -> list[tuple[int, int, Doc]]:
+    """Ссылки на документы компании и статьи законов в порядке появления в ответе."""
+    found = _demo_mentions(kb, text, qtext) if kb.demo_references else _number_mentions(kb, text)
     for m in _LAW_MENTION.finditer(text):
         g = m.groups()
         code, art = (g[0], g[1]) if g[0] else (g[3], g[2]) if g[3] else (g[4], g[5]) if g[4] else (g[7], g[6])

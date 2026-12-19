@@ -122,7 +122,9 @@ class Core:
         if not os.environ.get("DATA_DIR") and (ROOT / "data").is_dir():
             overrides["DATA_DIR"] = str(ROOT / "data")
         from assistant import LegalAssistant
-        self.bot = LegalAssistant(overrides=overrides, answer_timeout=ANSWER_TIMEOUT)
+        source = os.getenv("KB_SOURCE", "").strip()
+        self.bot = LegalAssistant(overrides=overrides, answer_timeout=ANSWER_TIMEOUT,
+                                  source=Path(source) if source else None)
         self.state = "warming"  # warming | ready | error
         self.warm_seconds: float | None = None
 
@@ -191,8 +193,11 @@ async def lifespan(app: FastAPI):
     core = Core()
     # Прогрев (база, BM25, эмбеддинги) — в фоне: сервер и фронт доступны сразу.
     threading.Thread(target=core.warmup, name="core-warmup", daemon=True).start()
-    yield
-    await http_client.aclose()
+    try:
+        yield
+    finally:
+        await asyncio.to_thread(core.bot.close)
+        await http_client.aclose()
 
 
 app = FastAPI(title="Юридический ассистент", lifespan=lifespan)
@@ -434,7 +439,7 @@ def load_examples() -> list[Example]:
     return out
 
 
-EXAMPLES = load_examples()
+EXAMPLES = [] if os.getenv("KB_SOURCE", "").strip() else load_examples()
 
 
 # ---------------------------------------------------------------------------- фронт

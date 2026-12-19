@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import runtime
 from config import (CANDIDATES, COMPANY_FULL_LIMIT, COMPANY_TOP, COMPANY_TOP_DOCS, CROSS_REFS, GENERAL_POINTS, LAW_BUDGET_CHARS, LAW_TOP,
-                    MAX_WORKERS, MODE, REWRITE_BM25, REWRITE_COS, SMALL_LAW_CHARS, log, remaining)
+                    MAX_WORKERS, is_web, REWRITE_BM25, REWRITE_COS, SMALL_LAW_CHARS, log, remaining)
 from dialog import Prepared, parse_dialog, search_query
 from kb import cross_refs, related_docs
 from llm import APIError, chat, embed, rerank
@@ -80,7 +80,7 @@ def maybe_rewrite(kb: KB, index: Index, prep: Prepared, level: int, info: dict |
         left = max(1, runtime.PROG.n - runtime.PROG.finished)
     extra = runtime.TIMING.get("rewrite", runtime.TIMING.get("chat_full", 8.0))
     need = left * (runtime.question_cost(4) + extra) / max(1, MAX_WORKERS) * 1.2
-    measured = MODE == "web" or "chat_full" in runtime.TIMING.ema   # до первых замеров прогноз — по умолчаниям
+    measured = is_web() or "chat_full" in runtime.TIMING.ema   # до первых замеров прогноз — по умолчаниям
     if not measured or remaining() < 120 or need > remaining() - 15:
         f.inc("rewrite_skipped")
         return

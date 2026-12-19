@@ -44,6 +44,9 @@ def wait_cooldown() -> None:
             d = _COOL_UNTIL[0] - time.monotonic()
         if d <= 0 or remaining() < 8:
             return
+        budget = request_remaining()
+        if d > budget:
+            raise APIError("пауза прокси превышает время запроса", transient=True)
         time.sleep(min(d, 5.0))
 
 
@@ -60,7 +63,10 @@ class Gate:
     def acquire(self) -> None:
         with self.cv:
             while self.active >= self.limit and remaining() > 8:
-                self.cv.wait(timeout=0.5)
+                budget = request_remaining()
+                if budget <= 0:
+                    raise APIError("истекло время ожидания очереди", transient=True)
+                self.cv.wait(timeout=min(0.5, budget))
             self.active += 1
 
     def release(self, status: int) -> None:
@@ -100,7 +106,10 @@ def post_json(path: str, key: str, payload: dict, timeout: float = 90.0, attempt
         status = -1
         t_req = time.monotonic()
         try:
-            # Как в стартовом примере организаторов: отдельный клиент на запрос, без переиспользования соединений.
+            # За время ожидания свободного слота бюджет мог закончиться.
+            t = min(t, request_remaining() - 1)
+            if t < 3:
+                raise APIError("не осталось времени после очереди", transient=True)
             with httpx.Client(timeout=httpx.Timeout(t, connect=min(15.0, t))) as http:
                 r = http.post(API_BASE + path, headers={"Authorization": "Bearer " + key}, json=payload)
             status = r.status_code

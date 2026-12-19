@@ -17,6 +17,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
+from pathlib import Path
 from typing import Callable
 
 CONTRACT_VERSION = "1.1"
@@ -34,7 +35,7 @@ class LegalAssistant:
     """
 
     def __init__(self, overrides: dict | None = None, answer_timeout: float = 60.0, degrade_recheck: float = 300.0,
-                 debug: bool = False) -> None:
+                 debug: bool = False, *, source: Path | None = None) -> None:
         import sys
         already = [m for m in _CORE_MODULES if m in sys.modules]
         if overrides and already:
@@ -44,27 +45,16 @@ class LegalAssistant:
             self._late_overrides = []
             for k, v in (overrides or {}).items():
                 os.environ[k] = str(v)
-        os.environ.setdefault("SOLUTION_MODE", "web")
         import config
-        import kb as kbmod
         import pipeline
         import runtime
-        if config.MODE != "web":
-            # ядро уже загружено в пакетном режиме (его импортировали раньше фасада): без этого через 16,5 минуты
-            # после старта процесса общий дедлайн пакетного прогона истёк бы, и все ответы падали бы
-            for name in _CORE_MODULES + ("probe",):
-                mod = sys.modules.get(name)
-                if mod is not None and hasattr(mod, "MODE"):
-                    mod.MODE = "web"
-        self._config, self._kbmod, self._pipeline, self._runtime = config, kbmod, pipeline, runtime
+        self._config, self._pipeline, self._runtime = config, pipeline, runtime
+        self._source = source
         self.answer_timeout = float(answer_timeout)
         self.degrade_recheck = float(degrade_recheck)
         self.debug = debug
         self._lock = threading.Lock()
-        self._kb = None
-        self._index = None
-        self._ids: dict[int, str] = {}
-        self._by_id: dict[str, object] = {}
+        self._corpus = None
         self._degraded_since: float | None = None
         self._llm_ok: bool | None = None
         self._warm_error: str | None = None
@@ -74,29 +64,28 @@ class LegalAssistant:
     def warmup(self) -> dict:
         """Загрузка базы, BM25 и эмбеддингов (до ~60 с при первом запуске). Повторный вызов ничего не делает."""
         with self._lock:
-            if self._kb is None:
+            if self._corpus is None:
                 try:
-                    import index as indexmod
-                    import contextlib
-                    import io
-                    with contextlib.redirect_stderr(io.StringIO()):
-                        kb = self._kbmod.build_kb()
-                        idx = indexmod.Index(kb)
-                        if kb.chunks and self._config.API_BASE:
+                    from corpus import Corpus
+                    with self._config.web_request():
+                        corpus = Corpus(self._source)
+                        idx = corpus.index
+                        if self._config.API_BASE:
                             if not (self._config.PREBUILT_INDEX and idx.load_prebuilt().get("used")):
                                 idx.build_dense(cap=60.0)
-                    self._kb, self._index = kb, idx
-                    self._ids = self._kbmod.doc_ids(kb)
-                    self._by_id = {v: kb.docs[k] for k, v in self._ids.items()}
+                    self._corpus = corpus
                     self._warm_error = None
                 except Exception as exc:  # noqa: BLE001
                     self._warm_error = f"{type(exc).__name__}: {exc}"[:300]
         return self.health()
 
     def _ready(self) -> bool:
-        if self._kb is None:
+        if self._corpus is None:
             self.warmup()
-        return self._kb is not None and bool(self._kb.docs)
+        return self._corpus is not None
+
+    def close(self) -> None:
+        self._pool.shutdown(wait=True, cancel_futures=True)
 
     # ------------------------------------------------------------------ ответы
     @staticmethod
@@ -121,7 +110,6 @@ class LegalAssistant:
 
     def answer_text(self, question_text: str, on_stage: Callable[[str], None] | None = None):
         """Вопрос в формате платформы (как в questions.csv) → Result."""
-        P = self._pipeline
         t0 = time.monotonic()
         if not str(question_text or "").strip():
             return self._error("empty_question", "Пустой вопрос", t0)
@@ -130,9 +118,10 @@ class LegalAssistant:
                 return self._error("kb_unavailable", f"База знаний не загружена: {self._warm_error or 'нет документов'}",
                                    t0)
             self._recheck_degradation()
-            fut = self._pool.submit(self._answer_with_deadline, question_text, on_stage)
+            deadline = time.monotonic() + self.answer_timeout
+            fut = self._pool.submit(self._answer_with_deadline, question_text, on_stage, deadline)
             try:
-                res = fut.result(timeout=self.answer_timeout)
+                res = fut.result(timeout=max(0.0, deadline - time.monotonic()))
             except FutureTimeout:
                 # Ещё не начатая задача отменяется; начатая упирается в дедлайн запроса и скоро освобождает поток.
                 fut.cancel()
@@ -147,13 +136,10 @@ class LegalAssistant:
         except Exception as exc:  # noqa: BLE001 — исключения наружу не выпускаем
             return self._error("internal_error", type(exc).__name__, t0)
 
-    def _answer_with_deadline(self, question_text: str, on_stage):
-        """Рабочий поток: ожидание модели, повторы и тайм-ауты HTTP ограничены временем ответа (+ запас 2 с)."""
-        self._config.set_request_deadline(self.answer_timeout + 2.0)
-        try:
-            return self._pipeline.answer(self._kb, self._index, question_text, 4, on_stage, self.debug, self._ids)
-        finally:
-            self._config.set_request_deadline(None)
+    def _answer_with_deadline(self, question_text: str, on_stage, deadline: float):
+        corpus = self._corpus
+        with self._config.web_request(deadline + 2.0):
+            return self._pipeline.answer(corpus.kb, corpus.index, question_text, 4, on_stage, self.debug, corpus.ids)
 
     def _error(self, code: str, message: str, t0: float):
         res = self._pipeline.Result(text="Не удалось сформировать ответ по базе знаний. Попробуйте ещё раз позже.",
@@ -181,46 +167,23 @@ class LegalAssistant:
 
     # ------------------------------------------------------------------ документы
     def list_documents(self) -> list[dict]:
-        if not self._ready():
-            return []
-        K = self._kbmod
-        out = []
-        for d in self._kb.docs:
-            out.append({
-                "doc_id": self._ids[d.idx], "title": d.title, "label": d.label, "kind": d.kind,
-                "type": K.doc_type(d), "status": d.status or ("действующая редакция" if d.kind == "law" else ""),
-                "valid_from": d.valid_from.isoformat() if d.valid_from else None,
-                "valid_to": d.valid_to.isoformat() if d.valid_to else None,
-                "export_date": d.export_date or None,
-                "related": [self._ids[o.idx] for o in K.related_docs(self._kb, d)] if d.kind == "company" else [],
-                "has_removed_instructions": bool(d.removed),
-            })
-        return out
+        return self._corpus.list_documents() if self._ready() else []
 
     def get_document(self, doc_id: str) -> dict | None:
-        """Полный текст документа с разметкой пунктов; смещения — в поле text. None, если doc_id не найден."""
-        if not self._ready():
-            return None
-        d = self._by_id.get(doc_id)
-        if d is None:
-            return None
-        K = self._kbmod
-        markup = K.doc_markup(d)
-        meta = next(x for x in self.list_documents() if x["doc_id"] == doc_id)
-        return {**meta, "contract_version": CONTRACT_VERSION, "text": d.text,
-                "clauses": [{k: c[k] for k in ("clause", "start", "end", "title")} for c in K.doc_clauses(d)],
-                "edition_notes": markup["edition_notes"], "removed_instructions": markup["removed_instructions"]}
+        doc = self._corpus.get_document(doc_id) if self._ready() else None
+        return {**doc, "contract_version": CONTRACT_VERSION} if doc else None
 
     # ------------------------------------------------------------------ состояние
     def health(self) -> dict:
         c = self._config
         f = self._runtime.FLAGS
-        kb = self._kb
+        corpus = self._corpus
+        kb = corpus.kb if corpus else None
         return {
-            "contract_version": CONTRACT_VERSION, "mode": c.MODE,
+            "contract_version": CONTRACT_VERSION, "mode": "web",
             "kb_loaded": kb is not None and bool(kb.docs), "kb_error": self._warm_error,
             "documents": len(kb.docs) if kb else 0, "chunks": len(kb.chunks) if kb else 0,
-            "dense_index": bool(self._index is not None and self._index.vecs is not None),
+            "dense_index": bool(corpus is not None and corpus.index.vecs is not None),
             "llm_configured": bool(c.API_BASE and c.LLM_KEY), "llm_last_ok": self._llm_ok,
             "model": c.LLM_MODEL, "rerank_enabled": not f.rerank_off,
             "degraded": {"rerank_off": f.rerank_off, "compact": f.compact, "minimal": f.minimal, "tiny": f.tiny},

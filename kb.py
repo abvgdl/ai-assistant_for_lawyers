@@ -129,7 +129,7 @@ def iter_kb_files(path: Path):
     if path.is_dir():
         for p in sorted(path.rglob("*")):
             rel = str(p.relative_to(path))
-            if p.is_file() and not junk_path(rel):
+            if not p.is_symlink() and p.is_file() and not junk_path(rel):
                 yield rel, p.read_bytes()
         return
     with zipfile.ZipFile(path) as archive:
@@ -140,8 +140,10 @@ def iter_kb_files(path: Path):
             yield name, archive.read(info)
 
 
-def load_raw_docs() -> list[tuple[str, str]]:
-    kb = find_kb()
+def load_raw_docs(source: Path | None = None) -> list[tuple[str, str]]:
+    kb = find_kb() if source is None else source
+    if source is not None and not (source.is_dir() or source.is_file() and source.suffix.lower() == ".zip"):
+        raise ValueError("Ожидается существующий каталог или ZIP с документами")
     if kb is None:
         log("ВНИМАНИЕ: база знаний не найдена")
         return []
@@ -554,6 +556,7 @@ def _law_chunks(doc: Doc, base: str, word: str, units: list[dict], start_idx: in
 class KB:
     docs: list[Doc]
     chunks: list[Chunk]
+    demo_references: bool = False
 
     @property
     def company(self) -> list[Doc]:
@@ -564,10 +567,10 @@ class KB:
         return [d for d in self.docs if d.kind == "law"]
 
 
-def build_kb() -> KB:
+def build_kb(source: Path | None = None) -> KB:
     docs: list[Doc] = []
     chunks: list[Chunk] = []
-    for path, raw_text in load_raw_docs():
+    for path, raw_text in load_raw_docs(source):
         text, removed = sanitize(raw_text)
         kind = "law" if is_law(path, text) else "company"
         doc = Doc(idx=len(docs), path=path, kind=kind, label=label_from_path(path), title="", text=text.strip(),
@@ -588,7 +591,7 @@ def build_kb() -> KB:
         f"{sum(d.kind == 'law' for d in docs)}, фрагментов: {len(chunks)}")
     for d in docs:
         locate_chunks(d, [c for c in chunks if c.doc == d.idx])
-    return KB(docs, chunks)
+    return KB(docs, chunks, demo_references=source is None)
 
 
 def _title_stems(d: Doc) -> set[str]:

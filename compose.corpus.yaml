@@ -1,0 +1,11 @@
+services:
+  web:
+    environment:
+      KB_SOURCE: /corpus
+    volumes:
+      - type: bind
+        source: ${KB_HOST_DIR:?Set KB_HOST_DIR to a document directory}
+        target: /corpus
+        read_only: true
+        bind:
+          create_host_path: false

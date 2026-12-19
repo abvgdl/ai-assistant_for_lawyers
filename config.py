@@ -6,6 +6,8 @@ import os
 import sys
 import threading
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import date
 from pathlib import Path
 
@@ -120,26 +122,30 @@ def debug_dump(record: dict) -> None:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
-# Режим работы: batch — пакетный прогон solution.py с общим дедлайном; web — фасад assistant.py: общего дедлайна
-# нет (тайм-аут одного ответа соблюдает фасад), поэтому решения конвейера те же, что в пакетном режиме при запасе времени.
+# Вне фасада сохраняем режим, заданный при запуске пакетного конвейера.
 MODE = env("SOLUTION_MODE", "batch")
+_WEB_DEADLINE: ContextVar[float | None] = ContextVar("web_deadline", default=None)
+
+
+@contextmanager
+def web_request(deadline: float = float("inf")):
+    """Абсолютный monotonic-дедлайн. Прогрев не ограничен бюджетом пакетного запуска."""
+    token = _WEB_DEADLINE.set(deadline)
+    try:
+        yield
+    finally:
+        _WEB_DEADLINE.reset(token)
+
+
+def is_web() -> bool:
+    return MODE == "web" or _WEB_DEADLINE.get() is not None
 
 
 def remaining() -> float:
-    if MODE == "web":
-        return 3600.0
-    return DEADLINE - time.monotonic()
-
-
-# Дедлайн одного веб-запроса (ставит фасад в рабочем потоке): ожидание модели, повторы и тайм-ауты HTTP не выходят за
-# него, поэтому поток освобождается вскоре после тайм-аута фасада. Вне фасада — бесконечность (пакетный режим как был).
-_REQUEST = threading.local()
-
-
-def set_request_deadline(seconds: float | None) -> None:
-    _REQUEST.deadline = None if seconds is None else time.monotonic() + seconds
+    """Остаток пакетного бюджета. Веб-запросы не участвуют в снижении уровня из-за дедлайна CSV."""
+    return 3600.0 if is_web() else DEADLINE - time.monotonic()
 
 
 def request_remaining() -> float:
-    deadline = getattr(_REQUEST, "deadline", None)
+    deadline = _WEB_DEADLINE.get()
     return float("inf") if deadline is None else deadline - time.monotonic()

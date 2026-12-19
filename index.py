@@ -10,6 +10,7 @@ import operator
 import sys
 import time
 from array import array
+from contextvars import copy_context
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, wait
 from typing import TYPE_CHECKING
@@ -73,7 +74,7 @@ class Index:
 
         t0 = time.monotonic()
         pool = ThreadPoolExecutor(max_workers=4)
-        futs = [pool.submit(run, b) for b in batches]
+        futs = [pool.submit(copy_context().run, run, b) for b in batches]
         done, not_done = wait(futs, timeout=max(5.0, min(cap, remaining() - 120)))
         pool.shutdown(wait=False, cancel_futures=True)
         errors = [f.exception() for f in done if f.exception() is not None]
@@ -205,7 +206,7 @@ def embed_questions(preps: list[Prepared], cap: float = 25.0) -> None:
             out[j] = v
 
     pool = ThreadPoolExecutor(max_workers=4)
-    futs = [pool.submit(run, b) for b in batches]
+    futs = [pool.submit(copy_context().run, run, b) for b in batches]
     done, not_done = wait(futs, timeout=max(3.0, min(cap, remaining() - 120)))
     pool.shutdown(wait=False, cancel_futures=True)
     if not_done or any(f.exception() for f in done) or any(v is None for v in out):
