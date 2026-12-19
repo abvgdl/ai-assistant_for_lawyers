@@ -325,15 +325,11 @@ class RewriteTest(unittest.TestCase):
         self.assertEqual(len(calls), n)
 
     def test_waits_for_timing(self) -> None:
-        self.core.TIMING.drop("chat_full")
-        calls = []
-        harness.patch_everywhere(self.core, "chat", lambda *a, **k: calls.append(1) or "{}")
-        try:
-            self.core.maybe_rewrite(self.kb, self.index, self.core.Prepared("Испыталку скок?", [("user", "главбух")]), 4)
-        finally:
-            harness.patch_everywhere(self.core, "chat", self.core._modules[[m.__name__ for m in self.core._modules]
-                                                                            .index("llm")].chat)
-        self.assertEqual(calls, [])
+        with mock.patch.dict(self.core.TIMING.ema), mock.patch("retrieval.chat", return_value="{}") as chat:
+            self.core.TIMING.drop("chat_full")
+            prep = self.core.Prepared("Испыталку скок?", [("user", "главбух")])
+            self.core.maybe_rewrite(self.kb, self.index, prep, 4)
+            chat.assert_not_called()
 
     def test_skips(self) -> None:
         _, _, calls = self.call("Испыталку скок?", [("user", "главбух")], level=3)   # пониженный уровень
