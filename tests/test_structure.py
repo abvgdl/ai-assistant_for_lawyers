@@ -27,7 +27,6 @@ class ModuleListsTest(unittest.TestCase):
         self.assertEqual(tests_list[-2:], ["probe", "solution"])
         self.assertEqual(list_literal("tools/make_submission.py", "CORE"), tests_list)
         self.assertEqual(list_literal("tools/check_core.py", "CORE"), tests_list + ["corpus", "assistant"])
-        self.assertEqual(list_literal("assistant.py", "_CORE_MODULES"), tests_list[:-2])
 
     def test_every_root_module_listed(self) -> None:
         root = sorted(p.stem for p in ROOT.glob("*.py"))

@@ -121,7 +121,7 @@ class Core:
                          "EMBEDDER_API_KEY": ROUTER_TOKEN, "RERANKER_API_KEY": ROUTER_TOKEN}
         if not os.environ.get("DATA_DIR") and (ROOT / "data").is_dir():
             overrides["DATA_DIR"] = str(ROOT / "data")
-        from assistant import LegalAssistant
+        from legal_assistant import LegalAssistant
         source = os.getenv("KB_SOURCE", "").strip()
         self.bot = LegalAssistant(overrides=overrides, answer_timeout=ANSWER_TIMEOUT,
                                   source=Path(source) if source else None)

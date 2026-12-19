@@ -94,7 +94,7 @@ def build(out: Path | None = None, flags: dict[str, str] | None = None) -> Path:
                 data = patch_flags(data.decode("utf-8"), flags).encode("utf-8")
             z.writestr(info, data)
     size = out.stat().st_size
-    print(f"Собран {out.relative_to(ROOT)}: {len(files)} файлов, {size / 1024:.0f} КБ"
+    print(f"Собран {os.path.relpath(out, ROOT)}: {len(files)} файлов, {size / 1024:.0f} КБ"
           + (f"; флаги по умолчанию в архиве: {flags}" if flags else ""))
     for name in files:
         print(f"  {name}")

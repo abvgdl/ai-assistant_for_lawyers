@@ -102,17 +102,18 @@ def find_questions() -> Path:
     raise FileNotFoundError("Не найден questions.csv")
 
 
-def find_kb() -> Path | None:
+def find_kb(data_dir: Path | None = None) -> Path | None:
+    roots = [data_dir] if data_dir is not None else candidate_roots()
     zips = ("knowledge-base.zip", "knowledge_base.zip", "kb.zip")
     dirs = ("knowledge-base", "knowledge_base", "kb")
-    for root in candidate_roots():
+    for root in roots:
         for name in zips:
             if (root / name).is_file():
                 return root / name
         for name in dirs:
             if (root / name).is_dir():
                 return root / name
-    for root in candidate_roots():
+    for root in roots:
         if root.is_dir():
             found = sorted(root.glob("*.zip"))
             if len(found) == 1:

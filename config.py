@@ -8,6 +8,7 @@ import threading
 import time
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -39,19 +40,76 @@ def env_float(name: str, default: float, low: float = 0.0, high: float = 2.0) ->
 
 
 DATA_DIR = Path(env("DATA_DIR", "data"))
-API_BASE = (env("LLM_BASE_URL") or env("BASE_URL") or env("OPENAI_BASE_URL")).rstrip("/")
-LLM_KEY = env("LLM_API_KEY") or env("OPENAI_API_KEY")
-EMBED_KEY = env("EMBEDDER_API_KEY") or LLM_KEY
-RERANK_KEY = env("RERANKER_API_KEY") or LLM_KEY
-LLM_MODEL = env("LLM_MODEL") or env("GEN_MODEL") or env("OPENAI_MODEL", "deepseek/deepseek-v4.1-flash")
-EMB_MODEL = env("EMB_MODEL", "baai/bge-m3")
-RERANKER_MODEL = env("RERANKER_MODEL", "Qwen/Qwen3-Reranker-8B")
 
-# Значения по умолчанию и границы — как в стартовом примере организаторов: прокси может не принимать
-# запросы с параметрами сверх заданных платформой.
-MAX_WORKERS = env_int("MAX_WORKERS", 2, 1, 16)
-TEMPERATURE = env_float("TEMPERATURE", 0.0)
-MAX_TOKENS = env_int("MAX_TOKENS", 1024, 128, 8192)
+
+@dataclass(frozen=True)
+class ModelSettings:
+    base_url: str = ""
+    api_key: str = field(default="", repr=False)
+    embed_key: str = field(default="", repr=False)
+    rerank_key: str = field(default="", repr=False)
+    model: str = "deepseek/deepseek-v4.1-flash"
+    embed_model: str = "baai/bge-m3"
+    rerank_model: str = "Qwen/Qwen3-Reranker-8B"
+    workers: int = 2
+    temperature: float = 0.0
+    max_tokens: int = 1024
+
+    def __post_init__(self) -> None:
+        if not 1 <= self.workers <= 16 or not 128 <= self.max_tokens <= 8192 or not 0 <= self.temperature <= 2:
+            raise ValueError("Недопустимые параметры workers, max_tokens или temperature")
+        object.__setattr__(self, "base_url", self.base_url.rstrip("/"))
+        object.__setattr__(self, "embed_key", self.embed_key or self.api_key)
+        object.__setattr__(self, "rerank_key", self.rerank_key or self.api_key)
+
+    @classmethod
+    def from_env(cls, overrides: dict | None = None) -> ModelSettings:
+        values = overrides or {}
+
+        def read(*names: str, default: str = "") -> str:
+            source = values if any(name in values for name in names) else os.environ
+            for name in names:
+                if source.get(name) is not None:
+                    value = str(source[name]).strip()
+                    if value and value != name:
+                        return value
+            return default
+
+        def number(name, default, low, high):
+            try:
+                return type(default)(max(low, min(high, float(read(name)))))
+            except (ValueError, OverflowError):
+                return default
+
+        url_names = ("LLM_BASE_URL", "BASE_URL", "OPENAI_BASE_URL")
+        key_names = ("LLM_API_KEY", "OPENAI_API_KEY")
+        # Не отправлять ключи из окружения на подменённый адрес.
+        explicit = any(k in values for k in url_names + key_names)
+
+        def secret(*names):
+            if explicit and not any(k in values for k in names):
+                return ""
+            return read(*names)
+
+        key = secret(*key_names)
+        return cls(
+            base_url=read(*url_names), api_key=key,
+            embed_key=secret("EMBEDDER_API_KEY"), rerank_key=secret("RERANKER_API_KEY"),
+            model=read("LLM_MODEL", "GEN_MODEL", "OPENAI_MODEL", default=cls.model),
+            embed_model=read("EMB_MODEL", default=cls.embed_model),
+            rerank_model=read("RERANKER_MODEL", default=cls.rerank_model),
+            workers=number("MAX_WORKERS", cls.workers, 1, 16),
+            temperature=number("TEMPERATURE", cls.temperature, 0.0, 2.0),
+            max_tokens=number("MAX_TOKENS", cls.max_tokens, 128, 8192),
+        )
+
+
+# Совместимость с пакетным запуском и инструментами оценки.
+MODELS = ModelSettings.from_env()
+API_BASE, LLM_KEY = MODELS.base_url, MODELS.api_key
+EMBED_KEY, RERANK_KEY = MODELS.embed_key, MODELS.rerank_key
+LLM_MODEL, EMB_MODEL, RERANKER_MODEL = MODELS.model, MODELS.embed_model, MODELS.rerank_model
+MAX_WORKERS, TEMPERATURE, MAX_TOKENS = MODELS.workers, MODELS.temperature, MODELS.max_tokens
 TOP_K_ENV = env_int("TOP_K", 0, 0, 200)
 RERANK_N_ENV = env_int("RERANKER_TOP_N", 0, 0, 100)
 

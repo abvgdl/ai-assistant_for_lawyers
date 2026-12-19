@@ -16,11 +16,11 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from typing import TYPE_CHECKING
 
 import runtime
-from config import API_BASE, EMB_MODEL, env, log, remaining
+from config import env, log, remaining
 from textproc import expand_query, tokenize
 from kb import kb_hash
 from dialog import search_query
-from llm import APIError, embed
+from llm import APIError, embed, model_settings
 
 if TYPE_CHECKING:
     from dialog import Prepared
@@ -62,7 +62,7 @@ class Index:
     def build_dense(self, cap: float = 60.0) -> None:
         """Эмбеддинги базы через прокси. Не уложились в cap секунд — работаем без них."""
         texts = [c.search[:1200] for c in self.kb.chunks]
-        if not texts or not API_BASE:
+        if not texts or not model_settings().base_url:
             return
         batches = [list(range(i, min(i + 16, len(texts)))) for i in range(0, len(texts), 16)]
         vecs: list[list[float] | None] = [None] * len(texts)
@@ -84,7 +84,7 @@ class Index:
             self.vecs = None
             return
         self.vecs = vecs  # type: ignore[assignment]
-        runtime.FLAGS.dense = True
+        runtime.current().flags.dense = True
         log(f"Эмбеддинги базы готовы: {len(texts)} фрагментов за {time.monotonic() - t0:.1f} c")
 
     # ------------------------------------------------------------------ 7.2: готовый индекс
@@ -122,7 +122,7 @@ class Index:
         (косинус ≥ min_cos). Иначе — ничего не меняет (дальше build_dense, как в v1.3). Возвращает сведения для probe."""
         path = path or INDEX_VECTORS
         info: dict = {"found": path.is_file(), "used": False}
-        if not info["found"] or not self.kb.chunks or not API_BASE:
+        if not info["found"] or not self.kb.chunks or not model_settings().base_url:
             return info
         t0 = time.monotonic()
         try:
@@ -132,7 +132,7 @@ class Index:
                 if data.get(key) != fp[key]:
                     info["reason"] = f"не совпал {key}"
                     return info
-            if str(data.get("emb_model", "")).lower().split("/")[-1] != EMB_MODEL.lower().split("/")[-1]:
+            if str(data.get("emb_model", "")).lower().split("/")[-1] != model_settings().embed_model.lower().split("/")[-1]:
                 info["reason"] = "другая модель эмбеддингов"
                 return info
             arr = array("f")
@@ -164,7 +164,7 @@ class Index:
             info["reason"] = f"{type(exc).__name__}"
             return info
         self.vecs = vecs
-        runtime.FLAGS.dense = True
+        runtime.current().flags.dense = True
         info.update(used=True, sec=round(time.monotonic() - t0, 2), dim=dim)
         log(f"Готовый индекс загружен: {fp['n']} векторов за {info['sec']} c (контроль: косинус ≥ {info['min_cos']})")
         return info

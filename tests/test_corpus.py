@@ -54,7 +54,7 @@ class CorpusTest(unittest.TestCase):
 
     def test_facade_keeps_sources_separate(self):
         from assistant import LegalAssistant
-        with patch("config.API_BASE", ""):
+        with patch.dict("os.environ", {"LLM_BASE_URL": "", "BASE_URL": "", "OPENAI_BASE_URL": ""}):
             a = LegalAssistant(source=self.docs)
             b = LegalAssistant(source=self.root / "missing")
             self.addCleanup(a.close)

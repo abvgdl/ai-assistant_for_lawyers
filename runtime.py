@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 import threading
 import time
 
@@ -34,9 +36,6 @@ class Flags:
             self.stats[k] = self.stats.get(k, 0) + 1
 
 
-FLAGS = Flags()
-
-
 class Timing:
     """Скользящее среднее длительности вызовов: по нему выбирается уровень обработки."""
 
@@ -58,17 +57,15 @@ class Timing:
             self.ema.pop(key, None)
 
 
-TIMING = Timing()
-
-
 def llm_seems_down() -> bool:
     """Предохранитель: после 6 подряд неудачных вызовов не ждём модель, а раз в 20 с пробуем снова."""
-    with FLAGS.lock:
-        if FLAGS.chat_fail_streak < 6:
+    state = current()
+    with state.flags.lock:
+        if state.flags.chat_fail_streak < 6:
             return False
         now = time.monotonic()
-        if now - FLAGS.last_probe > 20:
-            FLAGS.last_probe = now
+        if now - state.flags.last_probe > 20:
+            state.flags.last_probe = now
             return False
         return True
 
@@ -80,43 +77,43 @@ class Progress:
         self.lock = threading.Lock()
 
 
-PROG = Progress()
-
-
 def per_question_budget() -> float:
     """Сколько секунд в среднем можно потратить на каждый оставшийся вопрос."""
-    with PROG.lock:
-        left = max(1, PROG.n - PROG.finished)
-    return max(0.0, remaining() - 15) * MAX_WORKERS / left
+    state = current()
+    with state.progress.lock:
+        left = max(1, state.progress.n - state.progress.finished)
+    return max(0.0, remaining() - 15) * state.workers / left
 
 
 def question_cost(level: int) -> float:
     """Ожидаемое время одного вопроса на уровне (с реранкером и исправлением): скользящее среднее фактических
     длительностей вопросов, пока его нет — оценка по времени вызова модели."""
-    full = TIMING.get("chat_full", 8.0)
-    comp = TIMING.get("chat_compact", full * 0.6)
-    mini = TIMING.get("chat_min", comp * 0.7)
-    rr = 0.0 if FLAGS.rerank_off else TIMING.get("rerank", 2.0)
+    state = current()
+    full = state.timing.get("chat_full", 8.0)
+    comp = state.timing.get("chat_compact", full * 0.6)
+    mini = state.timing.get("chat_min", comp * 0.7)
+    rr = 0.0 if state.flags.rerank_off else state.timing.get("rerank", 2.0)
     default = {4: (full + rr) * 1.3, 3: full * 1.1, 2: comp * 1.05, 1: mini, 0: mini * 0.5}[level]
-    return TIMING.get(f"q{level}", default)
+    return state.timing.get(f"q{level}", default)
 
 
 def _choose_level_forecast() -> int:
     """B7: самый высокий уровень, при котором «оставшиеся вопросы × время вопроса / MAX_WORKERS» с запасом 20%
     укладывается в оставшееся время."""
-    full = TIMING.get("chat_full", 8.0)
-    comp = TIMING.get("chat_compact", full * 0.6)
-    mini = TIMING.get("chat_min", comp * 0.7)
+    state = current()
+    full = state.timing.get("chat_full", 8.0)
+    comp = state.timing.get("chat_compact", full * 0.6)
+    mini = state.timing.get("chat_min", comp * 0.7)
     rem = remaining() - 15
     if rem < min(mini, 15.0):
         return 0
-    if FLAGS.minimal:
+    if state.flags.minimal:
         return 1
-    with PROG.lock:
-        left = max(1, PROG.n - PROG.finished)
-    allowed = (2, 1) if FLAGS.compact else (4, 3, 2, 1)
+    with state.progress.lock:
+        left = max(1, state.progress.n - state.progress.finished)
+    allowed = (2, 1) if state.flags.compact else (4, 3, 2, 1)
     for lv in allowed:
-        if left * question_cost(lv) / MAX_WORKERS * 1.2 <= rem:
+        if left * question_cost(lv) / state.workers * 1.2 <= rem:
             return lv
     return allowed[-1]
 
@@ -124,19 +121,20 @@ def _choose_level_forecast() -> int:
 def choose_level() -> int:
     """4 — реранкер + полный контекст + исправление чисел; 3 — полный контекст без реранкера;
     2 — компактный контекст; 1 — минимальный контекст; 0 — времени не осталось (запасной ответ)."""
+    state = current()
     if LEVEL_FORECAST:
         return _choose_level_forecast()
-    full = TIMING.get("chat_full", 8.0)
-    comp = TIMING.get("chat_compact", full * 0.6)
-    mini = TIMING.get("chat_min", comp * 0.7)
+    full = state.timing.get("chat_full", 8.0)
+    comp = state.timing.get("chat_compact", full * 0.6)
+    mini = state.timing.get("chat_min", comp * 0.7)
     if remaining() - 15 < min(mini, 15.0):
         return 0
     per_q = per_question_budget()
-    if FLAGS.minimal:
+    if state.flags.minimal:
         return 1
-    if FLAGS.compact:
+    if state.flags.compact:
         return 2 if per_q >= comp * 1.15 else 1
-    rr = 0.0 if FLAGS.rerank_off else TIMING.get("rerank", 2.0)
+    rr = 0.0 if state.flags.rerank_off else state.timing.get("rerank", 2.0)
     if per_q >= (full + rr) * 1.6:
         return 4
     if per_q >= full * 1.2:
@@ -181,4 +179,20 @@ class CallStats:
             self.usage["cached_tokens"] += int(hit or 0)
 
 
-CALLS = CallStats()
+@dataclass
+class RunState:
+    flags: Flags = field(default_factory=Flags)
+    timing: Timing = field(default_factory=Timing)
+    progress: Progress = field(default_factory=Progress)
+    calls: CallStats = field(default_factory=CallStats)
+    workers: int = MAX_WORKERS
+
+
+# Эти имена остаются точками входа пакетного запуска и его тестового стенда.
+_BATCH = RunState()
+FLAGS, TIMING, PROG, CALLS = _BATCH.flags, _BATCH.timing, _BATCH.progress, _BATCH.calls
+ACTIVE_STATE = ContextVar("run_state", default=_BATCH)
+
+
+def current() -> RunState:
+    return ACTIVE_STATE.get()

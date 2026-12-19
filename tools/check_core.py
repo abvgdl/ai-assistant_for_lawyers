@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CORE = ["config", "textproc", "dates", "kb", "runtime", "llm", "dialog", "index", "prompts", "checks", "refs",
         "retrieval", "answering", "result", "pipeline",
         "probe", "solution", "corpus", "assistant"]
+APP = ["legal_assistant.corpus", "legal_assistant.service", "legal_assistant.__init__"]
 ALLOWED_THIRD_PARTY = {"httpx"}
 STDLIB = set(getattr(sys, "stdlib_module_names", ())) or {
     "__future__", "argparse", "array", "base64", "builtins", "collections", "concurrent", "contextlib", "contextvars", "copy", "csv",
@@ -56,8 +57,9 @@ def undefined_names(tree: ast.Module) -> list[tuple[int, str]]:
 def main() -> int:
     problems = []
     graph: dict[str, set[str]] = {}
-    for name in CORE:
-        path = ROOT / f"{name}.py"
+    modules = CORE[:-2] + APP + CORE[-2:]
+    for name in modules:
+        path = ROOT / (name.replace(".", "/") + ".py")
         if not path.is_file():
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -70,17 +72,18 @@ def main() -> int:
             mods = []
             if isinstance(n, ast.Import):
                 mods = [a.name.split(".")[0] for a in n.names]
-            elif isinstance(n, ast.ImportFrom) and n.module and not n.level:
-                mods = [n.module.split(".")[0]]
+            elif isinstance(n, ast.ImportFrom) and n.module:
+                mods = ["legal_assistant." + n.module if n.level else n.module if n.module.startswith("legal_assistant.")
+                        else n.module.split(".")[0]]
             for m in mods:
-                if m in CORE:
+                if m in modules:
                     deps.add(m)
                 elif m not in STDLIB and m not in ALLOWED_THIRD_PARTY:
                     problems.append(f"{name}.py: недопустимая зависимость {m}")
         graph[name] = deps
         for line, ident in undefined_names(tree):
             problems.append(f"{name}.py:{line}: неопределённое имя {ident}")
-    order = {m: i for i, m in enumerate(CORE)}
+    order = {m: i for i, m in enumerate(modules)}
     for m, deps in graph.items():
         for d in deps:
             if order[d] >= order[m]:

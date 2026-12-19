@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import runtime
 from config import (CANDIDATES, COMPANY_FULL_LIMIT, COMPANY_TOP, COMPANY_TOP_DOCS, CROSS_REFS, GENERAL_POINTS, LAW_BUDGET_CHARS, LAW_TOP,
-                    MAX_WORKERS, is_web, REWRITE_BM25, REWRITE_COS, SMALL_LAW_CHARS, log, remaining)
+                    is_web, REWRITE_BM25, REWRITE_COS, SMALL_LAW_CHARS, log, remaining)
 from dialog import Prepared, parse_dialog, search_query
 from kb import cross_refs, related_docs
 from llm import APIError, chat, embed, rerank
@@ -68,19 +68,20 @@ def _parse_rewrite(text: str) -> tuple[str, list[str]] | None:
 def maybe_rewrite(kb: KB, index: Index, prep: Prepared, level: int, info: dict | None = None) -> None:
     """R7: вызов LLM только когда он вероятно нужен — есть история диалога или поиск слабый. Вход — история и вопрос,
     без документов. При нехватке времени (уровень ниже полного, мало времени на вопрос) пропускается первым."""
+    state = runtime.current()
     if prep.rewrite_done:
         return
-    f = runtime.FLAGS
+    f = state.flags
     if level < 4 or f.compact or f.minimal or f.tiny:
         return
     if not prep.history and not weak_search(kb, index, prep):
         return
     # пропускается первым: прогноз B7 для полного уровня должен сходиться и с лишним вызовом на каждый оставшийся вопрос
-    with runtime.PROG.lock:
-        left = max(1, runtime.PROG.n - runtime.PROG.finished)
-    extra = runtime.TIMING.get("rewrite", runtime.TIMING.get("chat_full", 8.0))
-    need = left * (runtime.question_cost(4) + extra) / max(1, MAX_WORKERS) * 1.2
-    measured = is_web() or "chat_full" in runtime.TIMING.ema   # до первых замеров прогноз — по умолчаниям
+    with state.progress.lock:
+        left = max(1, state.progress.n - state.progress.finished)
+    extra = state.timing.get("rewrite", state.timing.get("chat_full", 8.0))
+    need = left * (runtime.question_cost(4) + extra) / state.workers * 1.2
+    measured = is_web() or "chat_full" in state.timing.ema   # до первых замеров прогноз — по умолчаниям
     if not measured or remaining() < 120 or need > remaining() - 15:
         f.inc("rewrite_skipped")
         return
@@ -94,7 +95,7 @@ def maybe_rewrite(kb: KB, index: Index, prep: Prepared, level: int, info: dict |
         f.inc("rewrite_failed")
         log(f"Переформулирование не удалось: {exc}")
         return
-    runtime.TIMING.add("rewrite", time.monotonic() - t0)
+    state.timing.add("rewrite", time.monotonic() - t0)
     parsed = _parse_rewrite(raw)
     if not parsed:
         f.inc("rewrite_failed")

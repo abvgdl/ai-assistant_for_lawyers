@@ -190,6 +190,10 @@ docker compose down                     # остановка
 
 ## Разработка
 
+Публичный Python API находится в `legal_assistant/`. Пакет экспортирует `Corpus`, `LegalAssistant`,
+`ModelSettings` и `ModelClient`. [Пример подключения провайдера](docs/portfolio.md#провайдеры-моделей).
+Импорт `from assistant import LegalAssistant` поддерживается для существующих интеграций.
+
 Пакетный вход для воспроизведения хакатонного сценария — `solution.py`. Описание экспериментов
 и исторических настроек находится в [документации команды](docs/development.md).
 

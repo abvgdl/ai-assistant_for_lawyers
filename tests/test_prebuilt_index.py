@@ -94,16 +94,15 @@ class PrebuiltIndexRobustTest(unittest.TestCase):
             kb = core.build_kb()
         idx = core.Index(kb)
         mod = next(m for m in core._modules if m.__name__ == "index")
-        old_base, old_embed = mod.API_BASE, mod.embed
+        from unittest.mock import patch
+        from config import ModelSettings
 
         def boom(texts):
             raise ZeroDivisionError("неожиданно")
-        mod.API_BASE, mod.embed = "http://x", boom
-        try:
+        with patch.object(mod, "model_settings", return_value=ModelSettings(base_url="http://x")), \
+                patch.object(mod, "embed", boom):
             with contextlib.redirect_stderr(io.StringIO()):
                 info = idx.load_prebuilt(path=harness.ROOT / "index_vectors.json")
-        finally:
-            mod.API_BASE, mod.embed = old_base, old_embed
         self.assertFalse(info["used"])
         self.assertIn("ZeroDivisionError", info["reason"])
         self.assertIsNone(idx.vecs)

@@ -58,7 +58,7 @@ print(bot.health()["mode"], config.MODE, config.remaining() < 0)
                 "futs = []\n"
                 "orig = bot._pool.submit\n"
                 "bot._pool.submit = lambda *a, **k: futs.append(orig(*a, **k)) or futs[-1]\n"
-                "runtime.FLAGS.chat_fail_streak = 10; runtime.FLAGS.last_probe = time.monotonic()\n"
+                "bot.client.state.flags.chat_fail_streak = 10; bot.client.state.flags.last_probe = time.monotonic()\n"
                 "r = bot.answer_text('Какая арендная плата по договору с «Северным Складом»?')\n"
                 "t = time.monotonic()\n"
                 "futs[0].result(timeout=20)\n"

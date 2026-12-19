@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
 def answer_tiny(kb: KB, index: Index, prep: Prepared, trace=None, info: dict | None = None) -> str:
     """Последняя ступень: запрос размером со стартовый пример организаторов."""
+    state = runtime.current()
     found = index.hybrid(search_query(prep), prep.qvec, {"company", "law"})[:6]
     parts, size = [], 0
     for ci in found:
@@ -44,12 +45,12 @@ def answer_tiny(kb: KB, index: Index, prep: Prepared, trace=None, info: dict | N
         ans = clean_answer(chat([{"role": "system", "content": SYSTEM_TINY}, {"role": "user", "content": user}]))
     except APIError as exc:
         if not exc.transient:  # отклонён даже короткий запрос — дальше уменьшать некуда
-            with runtime.FLAGS.lock:
-                runtime.FLAGS.chat_fail_streak += 1
+            with state.flags.lock:
+                state.flags.chat_fail_streak += 1
         raise
     if not ans:
         raise APIError("пустой ответ после очистки", transient=True)
-    runtime.FLAGS.inc("level0")
+    state.flags.inc("level0")
     if info is not None:
         info.update(level=0, chunks=list(found))
     return ans
@@ -65,11 +66,12 @@ def _size_error(exc: APIError) -> bool:
 
 def _maybe_recover() -> None:
     """B5: режим, пониженный из-за серии прочих 4xx, через 10 вопросов снова пробуем полный."""
-    f = runtime.FLAGS
+    state = runtime.current()
+    f = state.flags
     with f.lock:
         if f.degraded_at >= 0 and (f.compact or f.minimal or f.tiny):
-            with runtime.PROG.lock:
-                done = runtime.PROG.finished
+            with state.progress.lock:
+                done = state.progress.finished
             if done - f.degraded_at >= 10:
                 f.compact = f.minimal = f.tiny = False
                 f.degraded_at = -1
@@ -80,11 +82,12 @@ def _soft_4xx(kb: KB, index: Index, qtext: str, prep: Prepared, level: int, exc:
               retried: bool) -> str:
     """B5: прочий 4xx (не «слишком велик»): повтор того же уровня; не помогло — этот вопрос уровнем ниже;
     глобально понижаем только после 3 таких вопросов подряд и с последующей повторной пробой."""
+    state = runtime.current()
     if not retried:
         log(f"Прокси отклонил запрос ({exc}) — повторяем тот же уровень")
         time.sleep(1.0)
         return answer_one(kb, index, qtext, prep, level, trace, info, _retry=True)
-    f = runtime.FLAGS
+    f = state.flags
     with f.lock:
         if not prep.soft4xx_counted:   # ступени понижения одного вопроса — один вопрос в серии
             prep.soft4xx_counted = True
@@ -97,8 +100,8 @@ def _soft_4xx(kb: KB, index: Index, qtext: str, prep: Prepared, level: int, exc:
                 f.minimal = True
             else:
                 f.tiny = True
-            with runtime.PROG.lock:
-                f.degraded_at = runtime.PROG.finished
+            with state.progress.lock:
+                f.degraded_at = state.progress.finished
             log(f"Три вопроса подряд с отказом прокси ({exc}) — временно понижаем режим")
     f.inc("soft4xx")
     if level >= 3:
@@ -113,15 +116,16 @@ def answer_one(kb: KB, index: Index, qtext: str, prep: Prepared, level: int, tra
     """trace(stage) — необязательный колбэк этапов (search / generate / verify) для веб-интерфейса;
     info — необязательный словарь, куда кладутся сведения об ответе (уровень, контекст, черновик, проверки).
     Ни то, ни другое на текст ответа не влияет."""
+    state = runtime.current()
     if trace:
         trace("search")
     if SOFT_DEGRADE:
         _maybe_recover()
-    if runtime.FLAGS.tiny:
+    if state.flags.tiny:
         return answer_tiny(kb, index, prep, trace, info)
-    if runtime.FLAGS.minimal:
+    if state.flags.minimal:
         level = 1
-    elif runtime.FLAGS.compact:
+    elif state.flags.compact:
         level = min(level, 2)
     sel: dict = {}
     law_items, comp, dnote, user_msg = _prepare_message(kb, index, qtext, prep, level, sel)
@@ -137,10 +141,10 @@ def answer_one(kb: KB, index: Index, qtext: str, prep: Prepared, level: int, tra
         if lower is None:
             raise
         return lower
-    runtime.TIMING.add({4: "chat_full", 3: "chat_full", 2: "chat_compact"}.get(level, "chat_min"), time.monotonic() - t0)
+    state.timing.add({4: "chat_full", 3: "chat_full", 2: "chat_compact"}.get(level, "chat_min"), time.monotonic() - t0)
     if SOFT_DEGRADE and level >= 3:
-        with runtime.FLAGS.lock:
-            runtime.FLAGS.soft4xx_streak = 0
+        with state.flags.lock:
+            state.flags.soft4xx_streak = 0
     if not ans:
         raise APIError("пустой ответ после очистки", transient=True)
     draft = ans
@@ -149,7 +153,7 @@ def answer_one(kb: KB, index: Index, qtext: str, prep: Prepared, level: int, tra
     ctx_docs = list(comp) + [kb.docs[d] for d, _ in law_items]
     ans, bad, refs = _verify_and_repair(kb, ans, messages, user_msg, qtext, ctx_docs, level)
     ans = _trim_answer(ans, bad, refs)
-    runtime.FLAGS.inc(f"level{level}")
+    state.flags.inc(f"level{level}")
     record = {"question": qtext, "current": prep.current, "level": level,
               "laws": [(kb.docs[d].label, "целиком" if chs is None else [c.label for c in chs]) for d, chs in law_items],
               "company": [d.label for d in comp], "date_note": dnote, "draft": draft, "unverified": bad,
@@ -187,22 +191,23 @@ def _prepare_message(kb: KB, index: Index, qtext: str, prep: Prepared, level: in
 def _on_reject(kb: KB, index: Index, qtext: str, prep: Prepared, level: int, exc: APIError, trace, info,
                retried: bool) -> str | None:
     """Отказ прокси на запрос уровня level → ответ уровнем ниже; None — ошибку пробросить (временная или ниже некуда)."""
+    state = runtime.current()
     if SOFT_DEGRADE and not exc.transient and not _size_error(exc):
         return _soft_4xx(kb, index, qtext, prep, level, exc, trace, info, retried)
     if not exc.transient and level >= 2:
         # Прокси отклонил запрос (размер или параметры): уменьшаем запрос для всех последующих вопросов.
-        with runtime.FLAGS.lock:
-            if level >= 3 and not runtime.FLAGS.compact:
-                runtime.FLAGS.compact = True
+        with state.flags.lock:
+            if level >= 3 and not state.flags.compact:
+                state.flags.compact = True
                 log(f"Прокси отклонил полный запрос ({exc}) — переходим на компактный режим")
-            elif level == 2 and not runtime.FLAGS.minimal:
-                runtime.FLAGS.minimal = True
+            elif level == 2 and not state.flags.minimal:
+                state.flags.minimal = True
                 log(f"Прокси отклонил компактный запрос ({exc}) — переходим на минимальный режим")
         return answer_one(kb, index, qtext, prep, 2 if level >= 3 else 1, trace, info)
     if not exc.transient and level == 1:
-        with runtime.FLAGS.lock:
-            if not runtime.FLAGS.tiny:
-                runtime.FLAGS.tiny = True
+        with state.flags.lock:
+            if not state.flags.tiny:
+                state.flags.tiny = True
                 log(f"Прокси отклонил минимальный запрос ({exc}) — переходим на короткий запрос")
         return answer_tiny(kb, index, prep, trace, info)
     return None
@@ -212,10 +217,11 @@ def _verify_and_repair(kb: KB, ans: str, messages: list[dict], user_msg: str, qt
                        level: int) -> tuple[str, list, list]:
     """Проверка чисел (и ссылок 7.1) по контексту; неподтверждённое — один запрос на исправление, если есть время.
     → (ответ, неподтверждённые числа [(фрагмент, вид)], неподтверждённые ссылки)."""
+    state = runtime.current()
     bad = unverified(ans, user_msg, qtext)
     # 7.1 (флаг): ссылки на пункты и документы, которых нет в базе
     refs = [sp for sp, _ in unverified_refs(kb, ans, qtext, ctx_docs)] if CHECK_REFS else []
-    full = runtime.TIMING.get("chat_full", 8.0)
+    full = state.timing.get("chat_full", 8.0)
     can_repair = level >= 4 and remaining() > 60 and per_question_budget() >= 2.2 * full
     if (bad or refs) and can_repair:
         spans = [sp for sp, _ in bad]
@@ -230,7 +236,7 @@ def _verify_and_repair(kb: KB, ans: str, messages: list[dict], user_msg: str, qt
                                                   {"role": "user", "content": fix}]))
             if fixed:
                 ans = fixed
-                runtime.FLAGS.inc("repaired")
+                state.flags.inc("repaired")
                 bad = unverified(ans, user_msg, qtext)
                 if CHECK_REFS:
                     refs = [sp for sp, _ in unverified_refs(kb, ans, qtext, ctx_docs)]
@@ -241,23 +247,24 @@ def _verify_and_repair(kb: KB, ans: str, messages: list[dict], user_msg: str, qt
 
 def _trim_answer(ans: str, bad: list, refs: list) -> str:
     """Удаление оставшегося неподтверждённого и обрезка после источника (B14)."""
+    state = runtime.current()
     # Сроки и даты модель копирует из текста, а не считает: неподтверждённые — почти наверняка ошибка.
     strict = [sp for sp, kind in bad if kind in ("term", "date")]
     if strict:
         trimmed = drop_sentences(ans, strict)
         if trimmed != ans:
-            runtime.FLAGS.inc("trimmed")
+            state.flags.inc("trimmed")
             log(f"Удалены предложения с неподтверждёнными сроками/датами: {strict[:5]}")
             ans = trimmed
     if refs:
         trimmed = drop_ref_sentences(ans, refs)
         if trimmed != ans:
-            runtime.FLAGS.inc("ref_trimmed")
+            state.flags.inc("ref_trimmed")
             log(f"Удалены предложения с неподтверждёнными ссылками: {refs[:5]}")
             ans = trimmed
     if ANSWER_TEMPLATE and CONCISE:   # B14 (формат подключается к промпту только вместе с B9)
         cut = trim_after_source(ans)
         if cut != ans:
-            runtime.FLAGS.inc("template_trimmed")
+            state.flags.inc("template_trimmed")
             ans = cut
     return ans

@@ -40,6 +40,10 @@ class HttpTest(unittest.TestCase):
         saved = {k: v for k, v in vars(flags).items() if k != "lock"}
         saved["stats"] = dict(flags.stats)
         patched = {"API_BASE": "http://proxy.test/v1", "LLM_KEY": "k-llm", "EMBED_KEY": "k-emb", "RERANK_KEY": "k-rr"}
+        if harness.target() != "baseline":
+            from dataclasses import replace
+            patched = {"MODELS": replace(self.core.MODELS, base_url=patched["API_BASE"], api_key="k-llm",
+                                         embed_key="k-emb", rerank_key="k-rr")}
         old = {k: getattr(self.core, k) for k in patched}
         for k, v in patched.items():
             harness.patch_everywhere(self.core, k, v)

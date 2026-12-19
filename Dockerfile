@@ -22,6 +22,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements-core.txt -r /tmp/requirement
 
 # Ядро (плоские модули в корне), готовый индекс эмбеддингов, база знаний и демо-вопросы
 COPY *.py index_vectors.json ./
+COPY legal_assistant/ ./legal_assistant/
 COPY data/knowledge-base.zip data/demo_questions.csv ./data/
 # Веб-бэкенд и собранный фронт
 COPY web/__init__.py web/server.py ./web/
