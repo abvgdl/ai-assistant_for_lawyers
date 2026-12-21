@@ -1,0 +1,4 @@
+sentence-transformers==3.4.1
+transformers==4.49.0
+numpy==1.26.4
+qdrant-client==1.14.3
