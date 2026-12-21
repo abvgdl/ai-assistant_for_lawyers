@@ -1,9 +1,6 @@
 name: Retrieval CPU benchmark
 on:
   workflow_dispatch:
-  push:
-    branches: [feature/retrieval-3-3]
-    paths: ['.github/workflows/retrieval.yml', 'experiments/retrieval/run.py']
 permissions:
   contents: read
 jobs:
@@ -39,14 +36,3 @@ jobs:
         with:
           name: retrieval-cpu
           path: experiments/retrieval/results/
-      - name: Export numerical results for the report
-        run: |
-          python - <<'PY'
-          import base64, gzip, pathlib
-          for file in sorted(pathlib.Path("experiments/retrieval/results").glob("*")):
-              if file.name not in {"dev.json","test.json","finalists.json","dev.csv.gz","test.csv.gz","manifest.json"}:
-                  continue
-              data = base64.b64encode(gzip.compress(file.read_bytes())).decode()
-              for i in range(0,len(data),6000):
-                  print("METRICS",file.name,i,data[i:i+6000])
-          PY

@@ -1,9 +1,6 @@
 name: Retrieval backend checks
 on:
   workflow_dispatch:
-  push:
-    branches: [feature/retrieval-3-3]
-    paths: ['.github/workflows/retrieval-extra.yml']
 permissions:
   contents: read
 jobs:

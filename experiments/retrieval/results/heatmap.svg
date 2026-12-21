@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="790" height="1000" viewBox="0 0 790 1000">
+<rect width="100%" height="100%" fill="#f6f8fc"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#192c47">
+<text x="24" y="35" font-size="21" font-weight="bold">Все основания в 1024 токенах · dev</text>
+<text x="24" y="63" font-size="14">Вопросы из 80. В скобках — разница с BM25 в процентных пунктах.</text>
+<text x="24" y="96" font-size="16" font-weight="bold">Чанкинг</text>
+<text x="265" y="96" font-size="16" font-weight="bold">BM25</text>
+<text x="430" y="96" font-size="16" font-weight="bold">Dense</text>
+<text x="625" y="96" font-size="16" font-weight="bold">Hybrid</text>
+<text x="24" y="128" font-size="14">main/E00</text>
+<rect x="202" y="108" width="184" height="29" rx="3" fill="rgb(62,123,135)"/>
+<text x="294" y="128" text-anchor="middle" font-size="15" fill="white">72</text>
+<rect x="389" y="108" width="184" height="29" rx="3" fill="rgb(50,114,127)"/>
+<text x="481" y="128" text-anchor="middle" font-size="15" fill="white">74 (+2.50)</text>
+<rect x="576" y="108" width="184" height="29" rx="3" fill="rgb(50,114,127)"/>
+<text x="668" y="128" text-anchor="middle" font-size="15" fill="white">74 (+2.50)</text>
+<text x="24" y="160" font-size="14">main/E01</text>
+<rect x="202" y="140" width="184" height="29" rx="3" fill="rgb(118,162,173)"/>
+<text x="294" y="160" text-anchor="middle" font-size="15" fill="#142740">63</text>
+<rect x="389" y="140" width="184" height="29" rx="3" fill="rgb(100,149,161)"/>
+<text x="481" y="160" text-anchor="middle" font-size="15" fill="white">66 (+3.75)</text>
+<rect x="576" y="140" width="184" height="29" rx="3" fill="rgb(93,144,156)"/>
+<text x="668" y="160" text-anchor="middle" font-size="15" fill="white">67 (+5.00)</text>
+<text x="24" y="192" font-size="14">main/E02</text>
+<rect x="202" y="172" width="184" height="29" rx="3" fill="rgb(81,136,148)"/>
+<text x="294" y="192" text-anchor="middle" font-size="15" fill="white">69</text>
+<rect x="389" y="172" width="184" height="29" rx="3" fill="rgb(118,162,173)"/>
+<text x="481" y="192" text-anchor="middle" font-size="15" fill="#142740">63 (-7.50)</text>
+<rect x="576" y="172" width="184" height="29" rx="3" fill="rgb(81,136,148)"/>
+<text x="668" y="192" text-anchor="middle" font-size="15" fill="white">69 (+0.00)</text>
+<text x="24" y="224" font-size="14">main/E03</text>
+<rect x="202" y="204" width="184" height="29" rx="3" fill="rgb(62,123,135)"/>
+<text x="294" y="224" text-anchor="middle" font-size="15" fill="white">72</text>
+<rect x="389" y="204" width="184" height="29" rx="3" fill="rgb(106,153,165)"/>
+<text x="481" y="224" text-anchor="middle" font-size="15" fill="white">65 (-8.75)</text>
+<rect x="576" y="204" width="184" height="29" rx="3" fill="rgb(75,131,144)"/>
+<text x="668" y="224" text-anchor="middle" font-size="15" fill="white">70 (-2.50)</text>
+<text x="24" y="256" font-size="14">main/E04</text>
+<rect x="202" y="236" width="184" height="29" rx="3" fill="rgb(62,123,135)"/>
+<text x="294" y="256" text-anchor="middle" font-size="15" fill="white">72</text>
+<rect x="389" y="236" width="184" height="29" rx="3" fill="rgb(131,171,182)"/>
+<text x="481" y="256" text-anchor="middle" font-size="15" fill="#142740">61 (-13.75)</text>
+<rect x="576" y="236" width="184" height="29" rx="3" fill="rgb(87,140,152)"/>
+<text x="668" y="256" text-anchor="middle" font-size="15" fill="white">68 (-5.00)</text>
+<text x="24" y="288" font-size="14">main/E05-10</text>
+<rect x="202" y="268" width="184" height="29" rx="3" fill="rgb(87,140,152)"/>
+<text x="294" y="288" text-anchor="middle" font-size="15" fill="white">68</text>
+<rect x="389" y="268" width="184" height="29" rx="3" fill="rgb(106,153,165)"/>
+<text x="481" y="288" text-anchor="middle" font-size="15" fill="white">65 (-3.75)</text>
+<rect x="576" y="268" width="184" height="29" rx="3" fill="rgb(87,140,152)"/>
+<text x="668" y="288" text-anchor="middle" font-size="15" fill="white">68 (+0.00)</text>
+<text x="24" y="320" font-size="14">main/E05-20</text>
+<rect x="202" y="300" width="184" height="29" rx="3" fill="rgb(75,131,144)"/>
+<text x="294" y="320" text-anchor="middle" font-size="15" fill="white">70</text>
+<rect x="389" y="300" width="184" height="29" rx="3" fill="rgb(87,140,152)"/>
+<text x="481" y="320" text-anchor="middle" font-size="15" fill="white">68 (-2.50)</text>
+<rect x="576" y="300" width="184" height="29" rx="3" fill="rgb(62,123,135)"/>
+<text x="668" y="320" text-anchor="middle" font-size="15" fill="white">72 (+2.50)</text>
+<text x="24" y="352" font-size="14">main/E05-30</text>
+<rect x="202" y="332" width="184" height="29" rx="3" fill="rgb(75,131,144)"/>
+<text x="294" y="352" text-anchor="middle" font-size="15" fill="white">70</text>
+<rect x="389" y="332" width="184" height="29" rx="3" fill="rgb(68,127,139)"/>
+<text x="481" y="352" text-anchor="middle" font-size="15" fill="white">71 (+1.25)</text>
+<rect x="576" y="332" width="184" height="29" rx="3" fill="rgb(50,114,127)"/>
+<text x="668" y="352" text-anchor="middle" font-size="15" fill="white">74 (+5.00)</text>
+<text x="24" y="384" font-size="14">main/E06</text>
+<rect x="202" y="364" width="184" height="29" rx="3" fill="rgb(56,118,131)"/>
+<text x="294" y="384" text-anchor="middle" font-size="15" fill="white">73</text>
+<rect x="389" y="364" width="184" height="29" rx="3" fill="rgb(81,136,148)"/>
+<text x="481" y="384" text-anchor="middle" font-size="15" fill="white">69 (-5.00)</text>
+<rect x="576" y="364" width="184" height="29" rx="3" fill="rgb(56,118,131)"/>
+<text x="668" y="384" text-anchor="middle" font-size="15" fill="white">73 (+0.00)</text>
+<text x="24" y="416" font-size="14">main/E07</text>
+<rect x="202" y="396" width="184" height="29" rx="3" fill="rgb(68,127,139)"/>
+<text x="294" y="416" text-anchor="middle" font-size="15" fill="white">71</text>
+<rect x="389" y="396" width="184" height="29" rx="3" fill="rgb(75,131,144)"/>
+<text x="481" y="416" text-anchor="middle" font-size="15" fill="white">70 (-1.25)</text>
+<rect x="576" y="396" width="184" height="29" rx="3" fill="rgb(81,136,148)"/>
+<text x="668" y="416" text-anchor="middle" font-size="15" fill="white">69 (-2.50)</text>
+<text x="24" y="448" font-size="14">main/E08</text>
+<rect x="202" y="428" width="184" height="29" rx="3" fill="rgb(43,110,122)"/>
+<text x="294" y="448" text-anchor="middle" font-size="15" fill="white">75</text>
+<rect x="389" y="428" width="184" height="29" rx="3" fill="rgb(56,118,131)"/>
+<text x="481" y="448" text-anchor="middle" font-size="15" fill="white">73 (-2.50)</text>
+<rect x="576" y="428" width="184" height="29" rx="3" fill="rgb(50,114,127)"/>
+<text x="668" y="448" text-anchor="middle" font-size="15" fill="white">74 (-1.25)</text>
+<text x="24" y="480" font-size="14">main/E09</text>
+<rect x="202" y="460" width="184" height="29" rx="3" fill="rgb(56,118,131)"/>
+<text x="294" y="480" text-anchor="middle" font-size="15" fill="white">73</text>
+<rect x="389" y="460" width="184" height="29" rx="3" fill="rgb(81,136,148)"/>
+<text x="481" y="480" text-anchor="middle" font-size="15" fill="white">69 (-5.00)</text>
+<rect x="576" y="460" width="184" height="29" rx="3" fill="rgb(56,118,131)"/>
+<text x="668" y="480" text-anchor="middle" font-size="15" fill="white">73 (+0.00)</text>
+<text x="24" y="512" font-size="14">main/E10-128-512</text>
+<rect x="202" y="492" width="184" height="29" rx="3" fill="rgb(75,131,144)"/>
+<text x="294" y="512" text-anchor="middle" font-size="15" fill="white">70</text>
+<rect x="389" y="492" width="184" height="29" rx="3" fill="rgb(93,144,156)"/>
+<text x="481" y="512" text-anchor="middle" font-size="15" fill="white">67 (-3.75)</text>
+<rect x="576" y="492" width="184" height="29" rx="3" fill="rgb(50,114,127)"/>
+<text x="668" y="512" text-anchor="middle" font-size="15" fill="white">74 (+5.00)</text>
+<text x="24" y="544" font-size="14">main/E10-128-1024</text>
+<rect x="202" y="524" width="184" height="29" rx="3" fill="rgb(68,127,139)"/>
+<text x="294" y="544" text-anchor="middle" font-size="15" fill="white">71</text>
+<rect x="389" y="524" width="184" height="29" rx="3" fill="rgb(93,144,156)"/>
+<text x="481" y="544" text-anchor="middle" font-size="15" fill="white">67 (-5.00)</text>
+<rect x="576" y="524" width="184" height="29" rx="3" fill="rgb(56,118,131)"/>
+<text x="668" y="544" text-anchor="middle" font-size="15" fill="white">73 (+2.50)</text>
+<text x="24" y="576" font-size="14">main/E10-256-1024</text>
+<rect x="202" y="556" width="184" height="29" rx="3" fill="rgb(75,131,144)"/>
+<text x="294" y="576" text-anchor="middle" font-size="15" fill="white">70</text>
+<rect x="389" y="556" width="184" height="29" rx="3" fill="rgb(93,144,156)"/>
+<text x="481" y="576" text-anchor="middle" font-size="15" fill="white">67 (-3.75)</text>
+<rect x="576" y="556" width="184" height="29" rx="3" fill="rgb(56,118,131)"/>
+<text x="668" y="576" text-anchor="middle" font-size="15" fill="white">73 (+3.75)</text>
+<text x="24" y="608" font-size="14">main/E10-256-section</text>
+<rect x="202" y="588" width="184" height="29" rx="3" fill="rgb(100,149,161)"/>
+<text x="294" y="608" text-anchor="middle" font-size="15" fill="white">66</text>
+<rect x="389" y="588" width="184" height="29" rx="3" fill="rgb(100,149,161)"/>
+<text x="481" y="608" text-anchor="middle" font-size="15" fill="white">66 (+0.00)</text>
+<rect x="576" y="588" width="184" height="29" rx="3" fill="rgb(75,131,144)"/>
+<text x="668" y="608" text-anchor="middle" font-size="15" fill="white">70 (+5.00)</text>
+<text x="24" y="640" font-size="14">pc/E11</text>
+<rect x="202" y="620" width="184" height="29" rx="3" fill="rgb(68,127,139)"/>
+<text x="294" y="640" text-anchor="middle" font-size="15" fill="white">71</text>
+<rect x="389" y="620" width="184" height="29" rx="3" fill="rgb(100,149,161)"/>
+<text x="481" y="640" text-anchor="middle" font-size="15" fill="white">66 (-6.25)</text>
+<rect x="576" y="620" width="184" height="29" rx="3" fill="rgb(56,118,131)"/>
+<text x="668" y="640" text-anchor="middle" font-size="15" fill="white">73 (+2.50)</text>
+<text x="24" y="672" font-size="14">pc/E12</text>
+<rect x="202" y="652" width="184" height="29" rx="3" fill="rgb(81,136,148)"/>
+<text x="294" y="672" text-anchor="middle" font-size="15" fill="white">69</text>
+<rect x="389" y="652" width="184" height="29" rx="3" fill="rgb(81,136,148)"/>
+<text x="481" y="672" text-anchor="middle" font-size="15" fill="white">69 (+0.00)</text>
+<rect x="576" y="652" width="184" height="29" rx="3" fill="rgb(62,123,135)"/>
+<text x="668" y="672" text-anchor="middle" font-size="15" fill="white">72 (+3.75)</text>
+<text x="24" y="704" font-size="14">pc/E13</text>
+<rect x="202" y="684" width="184" height="29" rx="3" fill="rgb(62,123,135)"/>
+<text x="294" y="704" text-anchor="middle" font-size="15" fill="white">72</text>
+<rect x="389" y="684" width="184" height="29" rx="3" fill="rgb(100,149,161)"/>
+<text x="481" y="704" text-anchor="middle" font-size="15" fill="white">66 (-7.50)</text>
+<rect x="576" y="684" width="184" height="29" rx="3" fill="rgb(50,114,127)"/>
+<text x="668" y="704" text-anchor="middle" font-size="15" fill="white">74 (+2.50)</text>
+<text x="24" y="736" font-size="14">pc/E14</text>
+<rect x="202" y="716" width="184" height="29" rx="3" fill="rgb(81,136,148)"/>
+<text x="294" y="736" text-anchor="middle" font-size="15" fill="white">69</text>
+<rect x="389" y="716" width="184" height="29" rx="3" fill="rgb(112,157,169)"/>
+<text x="481" y="736" text-anchor="middle" font-size="15" fill="#142740">64 (-6.25)</text>
+<rect x="576" y="716" width="184" height="29" rx="3" fill="rgb(68,127,139)"/>
+<text x="668" y="736" text-anchor="middle" font-size="15" fill="white">71 (+2.50)</text>
+<text x="24" y="768" font-size="14">pc/E15</text>
+<rect x="202" y="748" width="184" height="29" rx="3" fill="rgb(93,144,156)"/>
+<text x="294" y="768" text-anchor="middle" font-size="15" fill="white">67</text>
+<rect x="389" y="748" width="184" height="29" rx="3" fill="rgb(106,153,165)"/>
+<text x="481" y="768" text-anchor="middle" font-size="15" fill="white">65 (-2.50)</text>
+<rect x="576" y="748" width="184" height="29" rx="3" fill="rgb(81,136,148)"/>
+<text x="668" y="768" text-anchor="middle" font-size="15" fill="white">69 (+2.50)</text>
+<text x="24" y="800" font-size="14">pc/E16</text>
+<rect x="202" y="780" width="184" height="29" rx="3" fill="rgb(87,140,152)"/>
+<text x="294" y="800" text-anchor="middle" font-size="15" fill="white">68</text>
+<rect x="389" y="780" width="184" height="29" rx="3" fill="rgb(100,149,161)"/>
+<text x="481" y="800" text-anchor="middle" font-size="15" fill="white">66 (-2.50)</text>
+<rect x="576" y="780" width="184" height="29" rx="3" fill="rgb(68,127,139)"/>
+<text x="668" y="800" text-anchor="middle" font-size="15" fill="white">71 (+3.75)</text>
+<text x="24" y="832" font-size="14">pc/E17</text>
+<rect x="202" y="812" width="184" height="29" rx="3" fill="rgb(87,140,152)"/>
+<text x="294" y="832" text-anchor="middle" font-size="15" fill="white">68</text>
+<rect x="389" y="812" width="184" height="29" rx="3" fill="rgb(100,149,161)"/>
+<text x="481" y="832" text-anchor="middle" font-size="15" fill="white">66 (-2.50)</text>
+<rect x="576" y="812" width="184" height="29" rx="3" fill="rgb(68,127,139)"/>
+<text x="668" y="832" text-anchor="middle" font-size="15" fill="white">71 (+3.75)</text>
+<text x="24" y="864" font-size="14">pc/E18</text>
+<rect x="202" y="844" width="184" height="29" rx="3" fill="rgb(68,127,139)"/>
+<text x="294" y="864" text-anchor="middle" font-size="15" fill="white">71</text>
+<rect x="389" y="844" width="184" height="29" rx="3" fill="rgb(68,127,139)"/>
+<text x="481" y="864" text-anchor="middle" font-size="15" fill="white">71 (+0.00)</text>
+<rect x="576" y="844" width="184" height="29" rx="3" fill="rgb(56,118,131)"/>
+<text x="668" y="864" text-anchor="middle" font-size="15" fill="white">73 (+2.50)</text>
+<text x="24" y="896" font-size="14">pc/E19</text>
+<rect x="202" y="876" width="184" height="29" rx="3" fill="rgb(50,114,127)"/>
+<text x="294" y="896" text-anchor="middle" font-size="15" fill="white">74</text>
+<rect x="389" y="876" width="184" height="29" rx="3" fill="rgb(56,118,131)"/>
+<text x="481" y="896" text-anchor="middle" font-size="15" fill="white">73 (-1.25)</text>
+<rect x="576" y="876" width="184" height="29" rx="3" fill="rgb(37,105,118)"/>
+<text x="668" y="896" text-anchor="middle" font-size="15" fill="white">76 (+2.50)</text>
+<text x="24" y="928" font-size="14">pc/E20</text>
+<rect x="202" y="908" width="184" height="29" rx="3" fill="rgb(68,127,139)"/>
+<text x="294" y="928" text-anchor="middle" font-size="15" fill="white">71</text>
+<rect x="389" y="908" width="184" height="29" rx="3" fill="rgb(68,127,139)"/>
+<text x="481" y="928" text-anchor="middle" font-size="15" fill="white">71 (+0.00)</text>
+<rect x="576" y="908" width="184" height="29" rx="3" fill="rgb(56,118,131)"/>
+<text x="668" y="928" text-anchor="middle" font-size="15" fill="white">73 (+2.50)</text>
+<text x="24" y="960" font-size="14">pc/E21</text>
+<rect x="202" y="940" width="184" height="29" rx="3" fill="rgb(50,114,127)"/>
+<text x="294" y="960" text-anchor="middle" font-size="15" fill="white">74</text>
+<rect x="389" y="940" width="184" height="29" rx="3" fill="rgb(56,118,131)"/>
+<text x="481" y="960" text-anchor="middle" font-size="15" fill="white">73 (-1.25)</text>
+<rect x="576" y="940" width="184" height="29" rx="3" fill="rgb(37,105,118)"/>
+<text x="668" y="960" text-anchor="middle" font-size="15" fill="white">76 (+2.50)</text>
+</g></svg>

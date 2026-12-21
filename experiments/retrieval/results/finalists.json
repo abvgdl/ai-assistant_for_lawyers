@@ -1,0 +1,17 @@
+{
+  "selected": [
+    "main/E00/bm25",
+    "main/E00/dense",
+    "main/E08/bm25",
+    "main/E08/dense",
+    "main/E08/hybrid",
+    "pc/E19/hybrid"
+  ],
+  "winners": {
+    "bm25": "main/E08/bm25",
+    "dense": "main/E00/dense",
+    "hybrid": "pc/E19/hybrid"
+  },
+  "dev_sha": "90a37bb1d002758b359964c0309d9638302119c8966e7f666f6671ef08bbc6ef",
+  "manifest_sha": "b5157574870f6682480259982c83c9cbef403948aeac5f0331ceb9004a98c2e1"
+}

@@ -1,0 +1,58 @@
+{
+  "dev": {
+    "clusters": 46,
+    "dense": [
+      1.25,
+      -3.191,
+      7.595
+    ],
+    "dense_interaction": [
+      5.0,
+      -2.439,
+      12.791
+    ],
+    "hybrid": [
+      2.5,
+      -2.439,
+      7.353
+    ],
+    "hybrid_interaction": [
+      3.75,
+      -1.316,
+      8.602
+    ],
+    "dense_inversions": 82,
+    "dense_largest": [
+      "main/E01",
+      "main/E04",
+      [
+        17.5,
+        5.714,
+        28.986
+      ]
+    ],
+    "hybrid_inversions": 61,
+    "hybrid_largest": [
+      "main/E10-256-section",
+      "main/E04",
+      [
+        10.0,
+        4.819,
+        15.73
+      ]
+    ]
+  },
+  "test": {
+    "clusters": 25,
+    "dense": [
+      0,
+      0.0,
+      0.0
+    ],
+    "hybrid": [
+      0,
+      0.0,
+      0.0
+    ]
+  }
+}
