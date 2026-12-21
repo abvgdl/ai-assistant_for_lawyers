@@ -3,18 +3,21 @@
 from __future__ import annotations
 
 from pathlib import Path
+from dataclasses import replace
+import hashlib
 
 import kb as K
 from index import Index
 from .chunking import ChunkingConfig, TOKEN
 from .ingestion import ingest
+from .retrievers import Retriever, RetrievalConfig
 
 
 class Corpus:
     """Один снимок базы. Создание и поиск по BM25 не обращаются к провайдеру моделей."""
 
     def __init__(self, source: Path | None = None, *, database=None, ocr="auto", language="rus",
-                 chunking: ChunkingConfig | None = None):
+                 chunking: ChunkingConfig | None = None, retrieval: RetrievalConfig | None = None):
         self.chunking = chunking or ChunkingConfig()
         if source is None and self.chunking.strategy != "legacy":
             raise ValueError("Для выбора стратегии укажите источник")
@@ -26,6 +29,10 @@ class Corpus:
             self.index = Index(self.kb)
         else:
             self.kb, self.index, self.metadata, self.stats = ingest(Path(source), database, ocr, language, self.chunking)
+        self.retriever = None
+        if retrieval:
+            namespace = retrieval.namespace + "|" + str(source) + "|" + self.chunking.key()
+            self.retriever = Retriever(self.index, replace(retrieval, namespace=namespace))
         self.ids = K.doc_ids(self.kb)
         self._by_id = {sid: self.kb.docs[i] for i, sid in self.ids.items()}
 
@@ -39,7 +46,9 @@ class Corpus:
             raise ValueError("kind должен быть company или law")
         hits, seen = [], set()
         remaining = self.chunking.context_tokens
-        for idx, score in self.index.bm25(query):
+        ranked = (self.retriever.rank(query, kind) if self.retriever else
+                  ((i, {"bm25": score}) for i, score in self.index.bm25(query)))
+        for idx, ranking in ranked:
             chunk = self.kb.chunks[idx]
             doc = self.kb.docs[chunk.doc]
             if kind and doc.kind != kind:
@@ -52,6 +61,9 @@ class Corpus:
                 extra = dict(chunk_id=chunk.chunk_id, strategy=chunk.strategy, section=chunk.section,
                              article=chunk.article or doc.article, token_count=chunk.token_count,
                              parent_id=chunk.parent_id)
+            elif self.retriever:
+                key = f"{doc.path}:{start}:{end}:{chunk.search}"
+                extra = dict(chunk_id=hashlib.sha256(key.encode()).hexdigest(), strategy="legacy", parent_id=None)
             if expand and chunk.parent_id:
                 if chunk.parent_id in seen:
                     continue
@@ -72,7 +84,7 @@ class Corpus:
                 **extra, **({"pages": pages} if pages else {}),
                 "doc_id": self.ids[doc.idx], "title": doc.title, "kind": doc.kind,
                 "clause": chunk.clause, "start": start, "end": end,
-                "quote": doc.text[start:end], "bm25": score,
+                "quote": doc.text[start:end], **ranking,
             })
             if not remaining:
                 break
