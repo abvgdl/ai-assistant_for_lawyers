@@ -164,7 +164,7 @@ def main():
                     print(split, key, *(round(means[k],3) for k in ("recall@5","complete@5","budget1024")))
             manifest["results"][split] = summary
             with (out/f"{split}.csv").open("w",newline="") as file:
-                writer = csv.writer(file)
+                writer = csv.writer(file,lineterminator="\n")
                 writer.writerow(["config","query_id",*next(iter(all_scores["E00"].values()))])
                 for name, values in all_scores.items():
                     for q, metrics in values.items():

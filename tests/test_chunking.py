@@ -6,14 +6,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from evaluation.metrics import evaluate, validate
-from kb import Doc
-from legal_assistant import ChunkingConfig, Corpus
-from legal_assistant.chunking import TOKEN, split
+import harness
 
 
+@unittest.skipIf(harness.target() == "baseline", "только для нового корпуса")
 class ChunkTests(unittest.TestCase):
     def setUp(self):
+        harness.load_core()
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
@@ -22,6 +21,9 @@ class ChunkTests(unittest.TestCase):
         self.path.write_text("Оплата поставки " * 25, encoding="utf8")
 
     def test_spans(self):
+        from kb import Doc
+        from legal_assistant import ChunkingConfig
+        from legal_assistant.chunking import TOKEN, split
         for mode in ("fixed", "sliding_window", "structural", "recursive", "semantic", "parent_child"):
             for text in ("", " ", "Я", "Ёж 🔍 café № 5. " * 50, "слово " * 500):
                 doc = Doc(0, "d", "company", "Д", "Заголовок", text)
@@ -39,6 +41,9 @@ class ChunkTests(unittest.TestCase):
                 self.assertTrue(all(i in covered for i,x in enumerate(text) if not x.isspace()))
 
     def test_structure(self):
+        from kb import Doc
+        from legal_assistant import ChunkingConfig
+        from legal_assistant.chunking import split
         doc = Doc(0, "d", "law", "Акт", "Закон", "Раздел I\nГлава 2\nСтатья 12.3. Сроки\n"
                   "1.2. Применяются правила ст. 5.\nа) кроме случаев отмены\n2) возврат")
         c = split(doc, ChunkingConfig("structural", include_heading=True))[-2]
@@ -48,6 +53,9 @@ class ChunkTests(unittest.TestCase):
         self.assertIn("а)", c.text)
 
     def test_overlap(self):
+        from kb import Doc
+        from legal_assistant import ChunkingConfig
+        from legal_assistant.chunking import split
         doc = Doc(0,"x","company","",""," ".join(map(str,range(18))))
         a,b = split(doc,ChunkingConfig("sliding_window",10))
         self.assertEqual(doc.text[b.start:a.end], "8 9")
@@ -68,6 +76,7 @@ class ChunkTests(unittest.TestCase):
             read.assert_called_once()
 
     def test_parents(self):
+        from legal_assistant import ChunkingConfig, Corpus
         corpus = Corpus(self.path,chunking=ChunkingConfig("parent_child",4,parent_tokens=12,context_tokens=15))
         hits = corpus.search("поставки")
         self.assertEqual(len(set(h["parent_id"] for h in hits)),2)
@@ -77,6 +86,9 @@ class ChunkTests(unittest.TestCase):
             self.assertEqual(h["quote"],corpus.get_document(h["doc_id"])["text"][h["start"]:h["end"]])
 
     def test_semantic_cache(self):
+        from kb import Doc
+        from legal_assistant import ChunkingConfig
+        from legal_assistant.chunking import split
         doc = Doc(0,"x","company","","","Оплата сегодня. Доставка завтра.")
         vectors = [Mock(),Mock()]
         vectors[0].tolist.return_value = [1.,0.]
@@ -89,6 +101,7 @@ class ChunkTests(unittest.TestCase):
             encoder.return_value.encode.assert_called_once()
 
     def test_metrics(self):
+        from evaluation.metrics import evaluate
         r = evaluate([{1,2},{3}],[[1],[1,2],[2],[3,4]])
         self.assertEqual(r["recall@3"],.5)
         self.assertEqual(r["complete@3"],0)
@@ -99,6 +112,8 @@ class ChunkTests(unittest.TestCase):
         self.assertEqual(evaluate([{1}],[])["ndcg@5"],0)
 
     def test_dataset(self):
+        from evaluation.metrics import validate
+        from legal_assistant import Corpus
         self.path.unlink()
         for folder in ("data/rf","examples/procurement"):
             shutil.copytree(folder,self.root/Path(folder).name)
