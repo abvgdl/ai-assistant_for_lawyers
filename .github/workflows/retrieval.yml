@@ -25,3 +25,28 @@ jobs:
       - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install -r requirements.txt -r experiments/retrieval/requirements.txt
       - run: python -m experiments.retrieval.prepare
+      - name: Development matrix
+        env:
+          HF_HUB_OFFLINE: '1'
+        run: python -m experiments.retrieval.run dev
+      - name: Lock finalists before test
+        run: python -m experiments.retrieval.run freeze
+      - name: Evaluate locked finalists
+        env:
+          HF_HUB_OFFLINE: '1'
+        run: python -m experiments.retrieval.run test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-cpu
+          path: experiments/retrieval/results/
+      - name: Export numerical results for the report
+        run: |
+          python - <<'PY'
+          import base64, gzip, pathlib
+          for file in sorted(pathlib.Path("experiments/retrieval/results").glob("*")):
+              if file.name not in {"dev.json","test.json","finalists.json","dev.csv.gz","test.csv.gz","manifest.json"}:
+                  continue
+              data = base64.b64encode(gzip.compress(file.read_bytes())).decode()
+              for i in range(0,len(data),6000):
+                  print("METRICS",file.name,i,data[i:i+6000])
+          PY
