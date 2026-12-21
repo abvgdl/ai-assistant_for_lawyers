@@ -71,7 +71,8 @@ def boundaries(doc, tokens):
                 tail = doc.text[max(0, tokens[i-1].end()-16):tokens[i-1].end()]
                 levels[i] = 2 if tail.endswith(("!", "?", ".")) and not ABBR.search(tail) else 1
             continue
-        line = doc.text[token.start():doc.text.find("\n", token.start()) if "\n" in doc.text[token.start():] else None].strip()
+        end = doc.text.find("\n", token.start())
+        line = doc.text[token.start():end if end >= 0 else None].strip()
         header, number, item = HEADER.match(line), NUMBER.match(line), ITEM.match(line)
         levels[i] = 3
         if header:

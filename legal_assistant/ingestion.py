@@ -15,6 +15,7 @@ from pathlib import Path
 import kb as K
 from index import Index
 from textproc import tokenize
+from .chunking import ChunkingConfig, split
 from .pdf import read_pdf
 
 FORMATS = {".txt", ".md", ".csv", ".docx", ".pdf"}
@@ -101,14 +102,19 @@ def records(db, source, stats, ocr, language):
         yield name, text, meta
 
 
-def prepare(db, name, text, stats):
+def prepare(db, name, text, stats, config):
+    legacy = config.strategy == "legacy"
     key = digest(f"{SCHEMA}\0{name}\0{text}")
+    if not legacy:
+        key = digest(key + config.key())
     row = db.execute("SELECT data FROM prepared WHERE id=?", (key,)).fetchone()
     if row:
         doc, chunks, tokens = json.loads(row[0], object_hook=decode)
         stats["reused"] += 1
         return K.Doc(**doc), [K.Chunk(**c) for c in chunks], tokens
-    doc, chunks = K.parse_document(name, text, 0, 0)
+    doc, chunks = K.parse_document(name, text, 0, 0, legacy=legacy)
+    if not legacy:
+        chunks = split(doc, config, db)
     tokens = [Counter(tokenize(c.search)) for c in chunks]
     payload = [asdict(doc), [asdict(c) for c in chunks], tokens]
     db.execute("INSERT INTO prepared VALUES (?,?)", (key, json.dumps(payload, default=encode, ensure_ascii=False)))
@@ -116,7 +122,8 @@ def prepare(db, name, text, stats):
     return doc, chunks, tokens
 
 
-def ingest(source: Path, database=None, ocr="auto", language="rus"):
+def ingest(source: Path, database=None, ocr="auto", language="rus", chunking=None):
+    config = chunking or ChunkingConfig()
     if ocr not in ("auto", "always", "off") or not re.fullmatch("[a-zA-Z0-9_+]+", language):
         raise ValueError("Неверные настройки OCR")
     if database:
@@ -148,7 +155,7 @@ def ingest(source: Path, database=None, ocr="auto", language="rus"):
             if name in paths:
                 raise ValueError(f"Конфликт источников: {name}")
             paths.add(name)
-            doc, parts, terms = prepare(db, name, text, stats)
+            doc, parts, terms = prepare(db, name, text, stats, config)
             if not parts:
                 raise ValueError(f"Не удалось разбить документ: {name}")
             doc.idx = len(docs)
