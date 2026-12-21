@@ -1,0 +1,38 @@
+name: Reranking benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/reranking-3-4]
+    paths: ['.github/workflows/reranking.yml', 'experiments/reranking/*.py']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OMP_NUM_THREADS: '3'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install -q torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r requirements.txt -r experiments/retrieval/requirements.txt
+      - run: |
+          python -m experiments.retrieval.prepare
+          python -m experiments.reranking.run prepare
+      - run: python -u -m experiments.reranking.run
+        env:
+          HF_HUB_OFFLINE: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reranking-metrics
+          path: experiments/reranking/results/
+          if-no-files-found: error
