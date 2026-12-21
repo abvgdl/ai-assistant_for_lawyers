@@ -28,7 +28,9 @@ jobs:
       - run: |
           python -m experiments.retrieval.prepare
           python -m experiments.reranking.run prepare
-      - run: python -u -m experiments.reranking.run
+      - run: |
+          python -u -m experiments.reranking.run
+          python -m experiments.reranking.compare
         env:
           HF_HUB_OFFLINE: '1'
       - uses: actions/upload-artifact@v4
