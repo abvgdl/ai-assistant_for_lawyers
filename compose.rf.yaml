@@ -1,0 +1,24 @@
+services:
+  web:
+    environment:
+      KB_SOURCE: /corpus
+      KB_DATABASE: /app/cache/rf.sqlite
+      KB_OCR: ${KB_OCR:-auto}
+      KB_OCR_LANG: ${KB_OCR_LANG:-rus}
+    volumes:
+      - rf_cache:/app/cache
+      - type: bind
+        source: ./data/rf
+        target: /corpus/laws
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${KB_HOST_DIR:-./examples/procurement}
+        target: /corpus/company
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  rf_cache:

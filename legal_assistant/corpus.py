@@ -6,16 +6,21 @@ from pathlib import Path
 
 import kb as K
 from index import Index
+from .ingestion import ingest
 
 
 class Corpus:
     """Один снимок базы. Создание и поиск по BM25 не обращаются к провайдеру моделей."""
 
-    def __init__(self, source: Path | None = None):
-        self.kb = K.build_kb(source)
-        if not self.kb.docs or not self.kb.chunks:
-            raise ValueError("База не содержит доступных для поиска документов")
-        self.index = Index(self.kb)
+    def __init__(self, source: Path | None = None, *, database=None, ocr="auto", language="rus"):
+        self.metadata, self.stats = {}, {}
+        if source is None:
+            self.kb = K.build_kb()
+            if not self.kb.chunks:
+                raise ValueError("База не содержит доступных для поиска документов")
+            self.index = Index(self.kb)
+        else:
+            self.kb, self.index, self.metadata, self.stats = ingest(Path(source), database, ocr, language)
         self.ids = K.doc_ids(self.kb)
         self._by_id = {sid: self.kb.docs[i] for i, sid in self.ids.items()}
 
@@ -35,7 +40,12 @@ class Corpus:
                 continue
             if not 0 <= chunk.start < chunk.end <= len(doc.text):
                 continue
+            info = self.metadata.get(doc.idx, {})
+            pages = [i for i, (start, end, _) in enumerate(info.get("pages", []), 1)
+                     if start < chunk.end and end > chunk.start and end > start]
             hits.append({
+                **{k: v for k, v in info.items() if k not in ("pages", "aliases")},
+                **({"pages": pages} if pages else {}),
                 "doc_id": self.ids[doc.idx], "title": doc.title, "kind": doc.kind,
                 "clause": chunk.clause, "start": chunk.start, "end": chunk.end,
                 "quote": doc.text[chunk.start:chunk.end], "bm25": score,
@@ -45,9 +55,13 @@ class Corpus:
         return hits
 
     def _metadata(self, d: K.Doc) -> dict:
+        info = self.metadata.get(d.idx, {})
+        status = d.status
+        if d.kind == "law" and not status:
+            status = info.get("edition", "редакция не проверена") if info else "действующая редакция"
         return {
-            "doc_id": self.ids[d.idx], "title": d.title, "label": d.label, "kind": d.kind,
-            "type": K.doc_type(d), "status": d.status or ("действующая редакция" if d.kind == "law" else ""),
+            **info, "doc_id": self.ids[d.idx], "title": d.title, "label": d.label, "kind": d.kind,
+            "type": K.doc_type(d), "status": status,
             "valid_from": d.valid_from.isoformat() if d.valid_from else None,
             "valid_to": d.valid_to.isoformat() if d.valid_to else None,
             "export_date": d.export_date or None,

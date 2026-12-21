@@ -71,7 +71,7 @@ class CorpusTest(unittest.TestCase):
         answer = "Источник — договор № РТ-43/2030, п. 1.1."
         self.assertEqual([d.path for _, _, d in mentions(corpus.kb, answer, "")], [self.doc.name])
         self.assertEqual(mentions(corpus.kb, "Договор № РТ-43/2031", ""), [])
-        (self.docs / "копия.md").write_bytes(self.doc.read_bytes())
+        (self.docs / "другая-редакция.md").write_text("ДОГОВОР № РТ-43/2030\n1.1. Рассрочка.", encoding="utf-8")
         self.assertEqual(mentions(self.load(self.docs).kb, answer, ""), [])
 
     def test_demo_aliases_do_not_apply_to_custom_source(self):

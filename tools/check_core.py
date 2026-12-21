@@ -18,10 +18,10 @@ ROOT = Path(__file__).resolve().parent.parent
 CORE = ["config", "textproc", "dates", "kb", "runtime", "llm", "dialog", "index", "prompts", "checks", "refs",
         "retrieval", "answering", "result", "pipeline",
         "probe", "solution", "corpus", "assistant"]
-APP = ["legal_assistant.corpus", "legal_assistant.service", "legal_assistant.__init__"]
+APP = ["legal_assistant.pdf", "legal_assistant.ingestion", "legal_assistant.corpus", "legal_assistant.service", "legal_assistant.__init__"]
 ALLOWED_THIRD_PARTY = {"httpx"}
 STDLIB = set(getattr(sys, "stdlib_module_names", ())) or {
-    "__future__", "argparse", "array", "base64", "builtins", "collections", "concurrent", "contextlib", "contextvars", "copy", "csv",
+    "__future__", "argparse", "array", "base64", "builtins", "collections", "concurrent", "contextlib", "contextvars", "sqlite3", "copy", "csv",
     "dataclasses", "datetime", "enum", "functools", "gzip", "hashlib", "heapq", "io", "itertools", "json", "logging",
     "math", "operator", "os", "pathlib", "platform", "sqlite3", "http", "urllib", "socket", "ssl", "glob", "signal", "fnmatch", "bisect", "decimal", "fractions", "pickle", "shlex", "inspect", "random", "re", "shutil", "statistics", "string", "struct", "subprocess",
     "sys", "tempfile", "textwrap", "threading", "time", "traceback", "types", "typing", "unicodedata", "uuid",
