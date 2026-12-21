@@ -58,5 +58,3 @@ python corpus.py data/rf "Как отозвать согласие?" --database 
 В эксперименте fallback запрещён. В приложении его можно разрешить параметром fallback=true. Тогда при ошибке модели в результатах будут requested_mode и actual_mode. Число rrf_score отражает объединение рангов. Его нельзя интерпретировать как вероятность. Если ничего не найдено, возвращается пустой список.
 
 После полного запуска со стандартным каталогом команда `python -m experiments.retrieval.summary` строит компактную таблицу dev_summary.csv и costs.json. В Git хранятся агрегаты. Для повторного анализа без инференса распакуйте [артефакт E5](https://github.com/abvgdl/ai-assistant_for_lawyers/actions/runs/50832495061/artifacts/17451628556) в experiments/retrieval/results и вызовите `python -m experiments.retrieval.analyze`. На GitHub срок хранения артефактов ограничен. [Артефакт BGE](https://github.com/abvgdl/ai-assistant_for_lawyers/actions/runs/50832799955/artifacts/17452319229) относится к отдельному dev-прогону.
-
-[Методика, ограничения и выводы](../../docs/retrieval_experiments.md)
