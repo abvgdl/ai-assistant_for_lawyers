@@ -1,0 +1,51 @@
+name: Retrieval backend checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/retrieval-3-3]
+    paths: ['.github/workflows/retrieval-extra.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        comparison: [bge, qdrant]
+    env:
+      OMP_NUM_THREADS: '3'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -r requirements.txt -r experiments/retrieval/requirements.txt
+      - run: python -m experiments.retrieval.prepare
+      - if: matrix.comparison == 'qdrant'
+        run: |
+          docker compose -f compose.retrieval.yaml up -d
+          curl --retry 15 --retry-connrefused -fsS http://127.0.0.1:6333/readyz
+          HF_HUB_OFFLINE=1 python -m experiments.retrieval.check_qdrant
+      - if: matrix.comparison == 'bge'
+        run: |
+          python -m experiments.retrieval.compare --download
+          HF_HUB_OFFLINE=1 python -m experiments.retrieval.compare
+          python - <<'PY'
+          import json
+          r=json.load(open("experiments/retrieval/bge/dev.json"))
+          for k,c in r["cells"].items():
+              print("BGE",k,c["metrics"]["budget1024"],c["metrics"]["complete@5"],c["p95_ms"])
+          PY
+      - if: matrix.comparison == 'bge'
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-bge
+          path: experiments/retrieval/bge/
