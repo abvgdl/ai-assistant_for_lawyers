@@ -1,0 +1,15 @@
+{
+  "base": "9006fe36b62c2edb835d05d1f9c637d1d07c0772",
+  "model": "intfloat/multilingual-e5-small",
+  "revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98",
+  "semantic_revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98",
+  "modes": ["bm25","dense","hybrid"],
+  "depth": 80, "rrf_k": 60, "rank_origin": 1,
+  "weights_dense": [0.25,0.5,0.75],
+  "long": "token windows, length-weighted mean, L2; compare first window",
+  "select": ["budget1024", "complete@5", "-p95_ms", "id"],
+  "controls": ["E00/bm25","best_bm25/dense","best_bm25/hybrid"],
+  "bootstrap": {"seed": 32, "draws": 2000, "cluster": "connected gold documents"},
+  "dataset": "3.2, unchanged questions and corpus, no filters or rewriting, unique positions, parents after fusion",
+  "sparse_audit": "full ranking before depth limit"
+}

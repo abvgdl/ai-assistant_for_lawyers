@@ -1,0 +1,457 @@
+{
+  "sha": "26957f0d08e5985c0777969e6723b9f9120af66d",
+  "python": "3.11.18 (main, Oct 26 2026, 02:48:29) [GCC 15.2.0]",
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "cpu": "model name\t: INTEL(R) XEON(R) PLATINUM 8573C",
+  "threads": "3",
+  "packages": {
+    "torch": "2.6.0+cpu",
+    "numpy": "1.26.4",
+    "sentence-transformers": "3.4.1",
+    "transformers": "4.49.0",
+    "qdrant-client": "1.14.3"
+  },
+  "chunks": {
+    "main/E00": {
+      "count": 321,
+      "prepare_ms": 94.08725999998069,
+      "snapshot": "278f745226069bad99d56ce9a1acb0b07ba0e5c1439a930270ac9095d5d7fe8a",
+      "encode_ms": 9293.852285000014,
+      "new_windows": 321,
+      "warm_ms": 6.81292899997743,
+      "overflow": 0,
+      "index_ms": 0.46622300004628414,
+      "bytes": 493056,
+      "sensitivity": {
+        "w0.25": 0.925,
+        "w0.5": 0.95,
+        "w0.75": 0.9375
+      }
+    },
+    "main/E01": {
+      "count": 201,
+      "prepare_ms": 117.18618600002628,
+      "snapshot": "a0f7cc5ad979b906b50a9e3a607f4182f89a16631b8a73907537bbc004e9a6b0",
+      "encode_ms": 6014.166307999972,
+      "new_windows": 201,
+      "warm_ms": 5.1600580000013,
+      "overflow": 0,
+      "index_ms": 0.3670479999868803,
+      "bytes": 308736,
+      "sensitivity": {
+        "w0.25": 0.85,
+        "w0.5": 0.8375,
+        "w0.75": 0.85
+      }
+    },
+    "main/E02": {
+      "count": 127,
+      "prepare_ms": 113.58446999997796,
+      "snapshot": "cdb4e0773b8e2df2c7c83e1749b9aa8e67aee36e309229acce3f454b44117b5d",
+      "encode_ms": 5925.7766570000285,
+      "new_windows": 74,
+      "warm_ms": 4.461786000035772,
+      "overflow": 0,
+      "index_ms": 0.31564099998604433,
+      "bytes": 195072,
+      "sensitivity": {
+        "w0.25": 0.8875,
+        "w0.5": 0.8625,
+        "w0.75": 0.875
+      }
+    },
+    "main/E03": {
+      "count": 93,
+      "prepare_ms": 108.87510300000258,
+      "snapshot": "e46a9a7b15d5056a4bd28e962f061d9f77ea832afebe7b619d69bec6e100c281",
+      "encode_ms": 5342.002175000005,
+      "new_windows": 51,
+      "warm_ms": 3.4183180000013635,
+      "overflow": 17,
+      "index_ms": 0.25304799999048555,
+      "bytes": 142848,
+      "sensitivity": {
+        "w0.25": 0.9125,
+        "w0.5": 0.9,
+        "w0.75": 0.8875,
+        "first_dense": 0.8375,
+        "first_hybrid": 0.9
+      }
+    },
+    "main/E04": {
+      "count": 83,
+      "prepare_ms": 109.22845699997197,
+      "snapshot": "ef74fd46183f247e20c70b9202254ffec3b1e88465edb46ec98a6350c4b11a56",
+      "encode_ms": 3094.000354000002,
+      "new_windows": 24,
+      "warm_ms": 3.3631130000344456,
+      "overflow": 14,
+      "index_ms": 0.24056999995991646,
+      "bytes": 127488,
+      "sensitivity": {
+        "w0.25": 0.9125,
+        "w0.5": 0.925,
+        "w0.75": 0.875,
+        "first_dense": 0.8375,
+        "first_hybrid": 0.9
+      }
+    },
+    "main/E05-10": {
+      "count": 208,
+      "prepare_ms": 119.18603800000938,
+      "snapshot": "4ac2ed51dda1be0015b0d534a8791c75f98dad598e76e0e892b544ba5b80a8d6",
+      "encode_ms": 3942.0915860000036,
+      "new_windows": 127,
+      "warm_ms": 5.318141000032028,
+      "overflow": 0,
+      "index_ms": 0.4039739999939229,
+      "bytes": 319488,
+      "sensitivity": {
+        "w0.25": 0.8625,
+        "w0.5": 0.8625,
+        "w0.75": 0.8625
+      }
+    },
+    "main/E05-20": {
+      "count": 224,
+      "prepare_ms": 120.9593599999721,
+      "snapshot": "bb9dbb72865601f2068d77df37bf84232a176b0e9eddc20c28822f823568d9a9",
+      "encode_ms": 4463.5291399999915,
+      "new_windows": 143,
+      "warm_ms": 5.671629000005396,
+      "overflow": 0,
+      "index_ms": 0.4352570000492051,
+      "bytes": 344064,
+      "sensitivity": {
+        "w0.25": 0.9,
+        "w0.5": 0.9125,
+        "w0.75": 0.9
+      }
+    },
+    "main/E05-30": {
+      "count": 245,
+      "prepare_ms": 121.59034500001553,
+      "snapshot": "db88f5927e022ba9514464be55d1f3b8d9ca1cdc2f19bc4b2a700e4207f51521",
+      "encode_ms": 5082.745872000032,
+      "new_windows": 164,
+      "warm_ms": 6.447828999966987,
+      "overflow": 0,
+      "index_ms": 0.36660600000004706,
+      "bytes": 376320,
+      "sensitivity": {
+        "w0.25": 0.9125,
+        "w0.5": 0.925,
+        "w0.75": 0.9375
+      }
+    },
+    "main/E06": {
+      "count": 276,
+      "prepare_ms": 121.72512899996946,
+      "snapshot": "dca3eb15259b1ab6552dcadf1ebc3f7216e090a9498971113b6c14da554c8b73",
+      "encode_ms": 5268.34661700002,
+      "new_windows": 242,
+      "warm_ms": 6.649638999988383,
+      "overflow": 0,
+      "index_ms": 0.40380600000844424,
+      "bytes": 423936,
+      "sensitivity": {
+        "w0.25": 0.925,
+        "w0.5": 0.9125,
+        "w0.75": 0.925
+      }
+    },
+    "main/E07": {
+      "count": 526,
+      "prepare_ms": 135.8056079999983,
+      "snapshot": "e1ab5fd069c911a5008a6006174fae043de36983113397e5e7d3ca5cd5999525",
+      "encode_ms": 3743.5726900000077,
+      "new_windows": 373,
+      "warm_ms": 10.285011000007671,
+      "overflow": 0,
+      "index_ms": 0.7898039999645334,
+      "bytes": 807936,
+      "sensitivity": {
+        "w0.25": 0.9,
+        "w0.5": 0.9,
+        "w0.75": 0.8875
+      }
+    },
+    "main/E08": {
+      "count": 526,
+      "prepare_ms": 141.08000499999207,
+      "snapshot": "b7ba9aab900ff3503066d00dfc94cbbe57d91fcb678d0a5320cf9049bbf486e5",
+      "encode_ms": 9193.865012999993,
+      "new_windows": 526,
+      "warm_ms": 13.332040000022971,
+      "overflow": 0,
+      "index_ms": 0.7919349999951919,
+      "bytes": 807936,
+      "sensitivity": {
+        "w0.25": 0.9375,
+        "w0.5": 0.9375,
+        "w0.75": 0.9375
+      }
+    },
+    "main/E09": {
+      "count": 276,
+      "prepare_ms": 17572.180337999955,
+      "snapshot": "dca3eb15259b1ab6552dcadf1ebc3f7216e090a9498971113b6c14da554c8b73",
+      "encode_ms": 6.243191000010029,
+      "new_windows": 0,
+      "warm_ms": 5.624480999983916,
+      "overflow": 0,
+      "index_ms": 0.4105410000079246,
+      "bytes": 423936,
+      "sensitivity": {
+        "w0.25": 0.925,
+        "w0.5": 0.9125,
+        "w0.75": 0.925
+      }
+    },
+    "main/E10-128-512": {
+      "count": 201,
+      "prepare_ms": 117.28508900000634,
+      "snapshot": "9ec1d089b0cb4434cd548082c5ffccfdc758917301cc7ac74f4e5d5a38be833d",
+      "encode_ms": 5.0830609999934495,
+      "new_windows": 0,
+      "warm_ms": 4.599255000016456,
+      "overflow": 0,
+      "index_ms": 0.33501900003329865,
+      "bytes": 308736,
+      "sensitivity": {
+        "w0.25": 0.9375,
+        "w0.5": 0.9375,
+        "w0.75": 0.9125
+      }
+    },
+    "main/E10-128-1024": {
+      "count": 201,
+      "prepare_ms": 116.44344100000126,
+      "snapshot": "406a4c29a76bccaf3187b11056ce24a32b9bc84a2fd3011be0d1e463f253318a",
+      "encode_ms": 5.205092999972294,
+      "new_windows": 0,
+      "warm_ms": 4.617894000034539,
+      "overflow": 0,
+      "index_ms": 0.3344149999975343,
+      "bytes": 308736,
+      "sensitivity": {
+        "w0.25": 0.9375,
+        "w0.5": 0.9375,
+        "w0.75": 0.9
+      }
+    },
+    "main/E10-256-1024": {
+      "count": 127,
+      "prepare_ms": 113.48077200000262,
+      "snapshot": "16b0d037c9fee3179ef01905b4652c0da3d4e592bbe89f74c93fda05ca16471f",
+      "encode_ms": 3.9479409999785275,
+      "new_windows": 0,
+      "warm_ms": 3.6258110000062516,
+      "overflow": 0,
+      "index_ms": 0.2631590000419237,
+      "bytes": 195072,
+      "sensitivity": {
+        "w0.25": 0.925,
+        "w0.5": 0.9,
+        "w0.75": 0.8875
+      }
+    },
+    "main/E10-256-section": {
+      "count": 209,
+      "prepare_ms": 117.63935700003003,
+      "snapshot": "2a3884015a0a499f977caf1cbe0894740ece98cf8972c2c3c44cd6543760b816",
+      "encode_ms": 6579.095809999955,
+      "new_windows": 113,
+      "warm_ms": 4.990284999962569,
+      "overflow": 0,
+      "index_ms": 0.32215100003440966,
+      "bytes": 321024,
+      "sensitivity": {
+        "w0.25": 0.9,
+        "w0.5": 0.875,
+        "w0.75": 0.85
+      }
+    },
+    "pc/E11": {
+      "count": 209,
+      "prepare_ms": 118.54462399998056,
+      "snapshot": "db6db5bdd008b3f79578afbeb2678d655b041d3262c08972506641a50e73748b",
+      "encode_ms": 212.82644999996592,
+      "new_windows": 6,
+      "warm_ms": 5.538098999977592,
+      "overflow": 0,
+      "index_ms": 0.36136599999281316,
+      "bytes": 321024,
+      "sensitivity": {
+        "w0.25": 0.9125,
+        "w0.5": 0.9375,
+        "w0.75": 0.9125
+      }
+    },
+    "pc/E12": {
+      "count": 224,
+      "prepare_ms": 121.08125200001041,
+      "snapshot": "e3815dff8dd1dd608b2088a63d123abe5aa6a47e28389402a5356c800785576d",
+      "encode_ms": 255.89592500000435,
+      "new_windows": 7,
+      "warm_ms": 5.65067400003727,
+      "overflow": 0,
+      "index_ms": 0.36765200002264464,
+      "bytes": 344064,
+      "sensitivity": {
+        "w0.25": 0.9375,
+        "w0.5": 0.925,
+        "w0.75": 0.8875
+      }
+    },
+    "pc/E13": {
+      "count": 243,
+      "prepare_ms": 123.9994329999945,
+      "snapshot": "7fef8db64c31693ae36309178c7fea3a345df5d0e3f764f8c6465cb0030d7ff2",
+      "encode_ms": 249.6265319999793,
+      "new_windows": 7,
+      "warm_ms": 6.0496140000054766,
+      "overflow": 0,
+      "index_ms": 0.38727600002630425,
+      "bytes": 373248,
+      "sensitivity": {
+        "w0.25": 0.9375,
+        "w0.5": 0.925,
+        "w0.75": 0.8875
+      }
+    },
+    "pc/E14": {
+      "count": 202,
+      "prepare_ms": 119.1384730000209,
+      "snapshot": "798687a5cce70625d5cf3c23b4b6af8cd14d4f027ccf575288569024a3ddc111",
+      "encode_ms": 42.07774799999697,
+      "new_windows": 1,
+      "warm_ms": 4.9323289999847475,
+      "overflow": 0,
+      "index_ms": 0.3458329999830312,
+      "bytes": 310272,
+      "sensitivity": {
+        "w0.25": 0.9125,
+        "w0.5": 0.9125,
+        "w0.75": 0.875
+      }
+    },
+    "pc/E15": {
+      "count": 202,
+      "prepare_ms": 119.1464089999954,
+      "snapshot": "ba798dbd15099e363584162dac183370e5f16d89e1a9779cb2ee3eb6c419ee07",
+      "encode_ms": 6689.240201000019,
+      "new_windows": 202,
+      "warm_ms": 5.019092999987151,
+      "overflow": 0,
+      "index_ms": 0.32759900000201014,
+      "bytes": 310272,
+      "sensitivity": {
+        "w0.25": 0.9125,
+        "w0.5": 0.9,
+        "w0.75": 0.8375
+      }
+    },
+    "pc/E16": {
+      "count": 526,
+      "prepare_ms": 136.3985230000253,
+      "snapshot": "578838bd42ccb382350e2fd33dc40c91a76bbf619387d1ca9af3b932a6c2f159",
+      "encode_ms": 10.362655999983872,
+      "new_windows": 0,
+      "warm_ms": 9.550537999984954,
+      "overflow": 0,
+      "index_ms": 0.7040200000005825,
+      "bytes": 807936,
+      "sensitivity": {
+        "w0.25": 0.9,
+        "w0.5": 0.9125,
+        "w0.75": 0.8875
+      }
+    },
+    "pc/E17": {
+      "count": 532,
+      "prepare_ms": 144.35532100003456,
+      "snapshot": "8637d6ac8973a8ef4a61470973fc00d385c56cb345ab088bb8cdd5d385a76e87",
+      "encode_ms": 1965.776462000008,
+      "new_windows": 58,
+      "warm_ms": 10.735959999976785,
+      "overflow": 0,
+      "index_ms": 0.7098419999920225,
+      "bytes": 817152,
+      "sensitivity": {
+        "w0.25": 0.9,
+        "w0.5": 0.9125,
+        "w0.75": 0.8875
+      }
+    },
+    "pc/E18": {
+      "count": 619,
+      "prepare_ms": 143.95387199999732,
+      "snapshot": "8a1c49a14a456e64b1b1049e917ad8da87ce34ae1ecef4a5b98d2e5f4645a1f8",
+      "encode_ms": 1915.3890229999888,
+      "new_windows": 132,
+      "warm_ms": 12.242898000010882,
+      "overflow": 0,
+      "index_ms": 0.7902710000280422,
+      "bytes": 950784,
+      "sensitivity": {
+        "w0.25": 0.925,
+        "w0.5": 0.9375,
+        "w0.75": 0.925
+      }
+    },
+    "pc/E19": {
+      "count": 593,
+      "prepare_ms": 142.36432800004195,
+      "snapshot": "926cdc8ed177d3bc1041c2a561ff50d0ee2780fc5f2871580253ad5d29851dc9",
+      "encode_ms": 11.531778000005488,
+      "new_windows": 0,
+      "warm_ms": 10.672406000026058,
+      "overflow": 0,
+      "index_ms": 0.7547890000410007,
+      "bytes": 910848,
+      "sensitivity": {
+        "w0.25": 0.95,
+        "w0.5": 0.95,
+        "w0.75": 0.9375
+      }
+    },
+    "pc/E20": {
+      "count": 620,
+      "prepare_ms": 143.9346199999818,
+      "snapshot": "a816987ea4338e0c600608f148b76d8f653754c496cf8c08213b0bce943cccd3",
+      "encode_ms": 37.781268000003365,
+      "new_windows": 1,
+      "warm_ms": 12.041947000000164,
+      "overflow": 0,
+      "index_ms": 0.8060320000140564,
+      "bytes": 952320,
+      "sensitivity": {
+        "w0.25": 0.925,
+        "w0.5": 0.9375,
+        "w0.75": 0.925
+      }
+    },
+    "pc/E21": {
+      "count": 593,
+      "prepare_ms": 142.94651700004124,
+      "snapshot": "54a1e396ca0f02301130a4b0b66a98aa024968f190fcf26e03605b9930fdefb3",
+      "encode_ms": 11.618526999995993,
+      "new_windows": 0,
+      "warm_ms": 10.884527999962756,
+      "overflow": 0,
+      "index_ms": 0.7461229999989882,
+      "bytes": 910848,
+      "sensitivity": {
+        "w0.25": 0.95,
+        "w0.5": 0.95,
+        "w0.75": 0.95
+      }
+    }
+  },
+  "audits": 3600,
+  "query_cache_fill_ms": 430.9418619999974,
+  "query_cache_warm_ms": 1.4949400000432433,
+  "cache_bytes": 11845632,
+  "encoder_limit": 512
+}
