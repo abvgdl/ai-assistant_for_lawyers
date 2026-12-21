@@ -54,7 +54,12 @@ def run(tmp):
     from legal_assistant.retrievers.encoding import Encoder
 
     out = Path(__file__).parent/"results"
-    out.mkdir(exist_ok=True)
+    suite = os.environ.get("STATUTE_SUITE")
+    if suite:
+        if suite not in ("new", "previous"):
+            raise ValueError(suite)
+        out = out/f"{suite}-{DEPTH}"
+    out.mkdir(parents=True, exist_ok=True)
     source = tmp/"source"
     source.mkdir()
     for folder in ("data/rf", "examples/procurement"):
@@ -66,6 +71,13 @@ def run(tmp):
     docs = {corpus.ids[d.idx]: d.text for d in corpus.kb.docs}
     validate(splits, extra)
     validate(splits, docs)
+    if suite:
+        from experiments.reranking.statutes import statutes
+        datasets = statutes(docs)
+        splits = {k:v for k,v in datasets.items() if (k == "previous") == (suite == "previous")}
+        dump(out/"labels.json", {k:[dict(query_id=row["query_id"], question=row["question"],
+             spans=[(e["doc_id"], e["start"], e["end"]) for e in row["gold_evidence"]]) for row in rows]
+             for k,rows in splits.items()})
     chunks = corpus.kb.chunks
     spans = ranking_spans(corpus, docs, False)
     cfg = RetrievalConfig(mode="hybrid")
@@ -103,6 +115,11 @@ def run(tmp):
             group = [d for d in data if d["mode"] == mode]
             for key in ("base", "ce", "blend"):
                 avg = aggregate([d["metrics"][key] for d in group])
+                if suite:
+                    for code in ("gk","pd","tk"):
+                        subset = [d for d in group if d["family"] == code]
+                        print("LAW", split, mode, key, code, len(subset),
+                              sum(d["metrics"][key]["budget1024"] for d in subset))
                 def changed(delta):
                     return [d["id"] for d in group if d["metrics"][key]["budget1024"]
                             - d["metrics"]["base"]["budget1024"] == delta]
