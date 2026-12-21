@@ -64,6 +64,7 @@ class ChunkTests(unittest.TestCase):
                 ChunkingConfig(**kwargs)
 
     def test_pdf_and_cache(self):
+        from legal_assistant import ChunkingConfig, Corpus
         pdf = self.root/"pages.pdf"
         pdf.write_bytes(b"mock")
         with patch("legal_assistant.ingestion.read_pdf", return_value=(["Оплата товара","Срок поставки"],["text","ocr"])) as read:
