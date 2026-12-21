@@ -122,3 +122,37 @@ class ChunkTests(unittest.TestCase):
         splits = {k:[json.loads(x) for x in Path(f"evaluation/datasets/chunking_{k}.jsonl").read_text().splitlines()]
                   for k in ("dev","test")}
         validate(splits,{corpus.ids[d.idx]:d.text for d in corpus.kb.docs})
+
+    def test_parent_child_overlap(self):
+        from kb import Doc
+        from legal_assistant import ChunkingConfig
+        from legal_assistant.chunking import split
+        doc = Doc(0, "d", "company", "", "", " ".join(map(str, range(40))))
+        parts = split(doc, ChunkingConfig("parent_child", 10, child_overlap=.2, parent_tokens=18))
+        self.assertEqual([c.text.split()[0] for c in parts], ["0", "8", "18", "26", "36"])
+        self.assertEqual(len({c.parent_id for c in parts}), 3)
+        for c in parts:
+            self.assertTrue(c.parent_start <= c.start < c.end <= c.parent_end)
+        with self.assertRaises(ValueError):
+            ChunkingConfig("parent_child", child_overlap=1)
+
+    def test_structural_parents(self):
+        from kb import Doc
+        from legal_assistant import ChunkingConfig
+        from legal_assistant.chunking import TOKEN, split
+        text = ("Источник: Акт\nСтатья 1.1. Условия\n1. Поставка товара\nа) по заявке\n"
+                "2. " + "оплата " * 30 + "\nСтатья 2. Сроки\n1. День\n2. Месяц")
+        doc = Doc(0, "d", "law", "Акт", "Закон", text)
+        for unit, count in (("article", 2), ("clause", 4), ("adaptive", 3)):
+            cfg = ChunkingConfig("parent_child", 10, parent_unit=unit, child_strategy="structural",
+                                 child_overlap=.2, short_article_tokens=20)
+            chunks = split(doc, cfg)
+            self.assertEqual(len({c.parent_id for c in chunks}), count)
+            covered = set()
+            for c in chunks:
+                self.assertTrue(c.parent_start <= c.start < c.end <= c.parent_end)
+                self.assertLessEqual(c.token_count, 10)
+                covered.update(m.start() for m in TOKEN.finditer(text, c.start, c.end))
+            self.assertEqual(covered, {m.start() for m in TOKEN.finditer(text)})
+            item = next(c for c in chunks if "заявке" in c.text)
+            self.assertIn("Поставка", text[item.parent_start:item.parent_end])

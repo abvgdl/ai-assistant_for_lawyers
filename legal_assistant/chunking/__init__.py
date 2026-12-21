@@ -30,6 +30,10 @@ class ChunkingConfig:
     model: str = "intfloat/multilingual-e5-small"
     revision: str = "main"
     batch_size: int = 32
+    child_overlap: float = 0.0
+    child_strategy: str = "fixed"
+    parent_unit: str = "window"
+    short_article_tokens: int = 256
 
     def __post_init__(self):
         if self.strategy not in ("legacy", "fixed", "sliding_window", "recursive",
@@ -42,13 +46,23 @@ class ChunkingConfig:
             raise ValueError("Некорректные overlap или threshold")
         if self.strategy == "semantic" and self.min_tokens > self.max_tokens:
             raise ValueError("min_tokens > max_tokens")
-        if self.strategy == "parent_child" and self.parent_tokens is not None:
+        if self.child_strategy not in ("fixed", "structural") or not 0 <= self.child_overlap < 1:
+            raise ValueError("Недопустимые настройки дочерних фрагментов")
+        if self.parent_unit not in ("window", "article", "clause", "adaptive"):
+            raise ValueError("Недопустимая единица расширения")
+        if type(self.short_article_tokens) is not int or self.short_article_tokens < 1:
+            raise ValueError("Недопустимый размер короткой статьи")
+        if self.strategy == "parent_child" and self.parent_unit == "window" and self.parent_tokens is not None:
             if type(self.parent_tokens) is not int or self.parent_tokens < self.max_tokens:
                 raise ValueError("Недопустимый размер родителя")
 
     def key(self):
         params = asdict(self)
         del params["context_tokens"]
+        # Keep existing prepared entries and IDs when extension settings are unused.
+        for name in ("child_overlap", "child_strategy", "parent_unit", "short_article_tokens"):
+            if params[name] == getattr(type(self), name):
+                del params[name]
         return json.dumps(["split-v1", TOKENIZER, params], sort_keys=True)
 
 
@@ -120,6 +134,53 @@ def groups(n, levels, depth):
         yield a, n
 
 
+def parent_ranges(doc, config, n, levels, paths):
+    if config.parent_unit == "window":
+        if config.parent_tokens is None:
+            yield from groups(n, levels, 5)
+        else:
+            yield from windows(0, n, config.parent_tokens)
+        return
+
+    # Attach a source preamble to the first article or corporate section.
+    headers = [i for i, (section, article, _, _) in paths.items()
+               if levels[i] == 5 and (article or doc.kind == "company")]
+    starts = [0, *headers[1:], n]
+    for a, b in zip(starts, starts[1:]):
+        if config.parent_unit == "article" or (
+                config.parent_unit == "adaptive" and b-a <= config.short_article_tokens):
+            yield a, b
+            continue
+        # Keep numbered list items with the governing point. For unnumbered
+        # prose use paragraphs, keeping the heading with the first paragraph.
+        points = [i for i, (_, _, point, sub) in paths.items()
+                  if a <= i < b and levels[i] == 4 and point and not sub]
+        if not points:
+            points = [i for i in paths if a <= i < b and levels[i] == 3
+                      and (not headers or i > headers[0])]
+        cuts = [a, *points[1:], b]
+        yield from zip(cuts, cuts[1:])
+
+
+def children(a, b, config, levels):
+    size = config.max_tokens
+    if config.child_strategy == "fixed":
+        yield from windows(a, b, size, config.child_overlap)
+        return
+    # Only repeat text within the same structural unit, never across clauses.
+    cuts = [a, *(i for i in range(a+1, b) if levels.get(i, 0) >= 4), b]
+    for left, right in zip(cuts, cuts[1:]):
+        if not config.child_overlap:
+            yield from natural(left, right, size, levels)
+            continue
+        while right - left > size:
+            repeat = int(size * config.child_overlap)
+            end = max(range(left+repeat+1, left+size+1), key=lambda i: (levels.get(i, 0), i))
+            yield left, end
+            left = end - repeat
+        yield left, right
+
+
 def split(doc: Doc, config: ChunkingConfig, db=None) -> list[Chunk]:
     if config.strategy == "legacy":
         raise ValueError("Legacy splitting is part of kb.parse_document")
@@ -134,10 +195,8 @@ def split(doc: Doc, config: ChunkingConfig, db=None) -> list[Chunk]:
 
     def ranges():
         if mode == "parent_child":
-            parents = (windows(0, n, config.parent_tokens) if config.parent_tokens
-                       else groups(n, levels, 5))
-            for a, b in parents:
-                for i, j in windows(a, b, size):
+            for a, b in parent_ranges(doc, config, n, levels, paths):
+                for i, j in children(a, b, config, levels):
                     yield i, j, span(a, b)
             return
         if mode == "structural":
