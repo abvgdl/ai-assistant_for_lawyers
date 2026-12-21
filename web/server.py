@@ -37,7 +37,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -124,7 +124,9 @@ class Core:
         from legal_assistant import LegalAssistant
         source = os.getenv("KB_SOURCE", "").strip()
         self.bot = LegalAssistant(overrides=overrides, answer_timeout=ANSWER_TIMEOUT,
-                                  source=Path(source) if source else None)
+                                  source=Path(source) if source else None,
+                                  database=os.getenv("KB_DATABASE") or None,
+                                  ocr=os.getenv("KB_OCR") or "auto", language=os.getenv("KB_OCR_LANG") or "rus")
         self.state = "warming"  # warming | ready | error
         self.warm_seconds: float | None = None
 
@@ -295,6 +297,15 @@ async def health() -> dict:
         data["core"] = core_health
     data["models"] = await model_lamps(core_health)
     return data
+
+
+@app.get("/api/search")
+async def search(q: str = Query(min_length=1, max_length=4000),
+                 limit: int = Query(default=5, ge=1, le=20), kind: str | None = None) -> list[dict]:
+    try:
+        return await run_in_threadpool(require_ready().bot.search, q, limit, kind)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/documents")

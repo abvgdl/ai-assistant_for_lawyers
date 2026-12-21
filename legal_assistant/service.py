@@ -38,13 +38,15 @@ class LegalAssistant:
     """Фасад одного корпуса. Переданный клиент остаётся во владении вызывающего кода."""
 
     def __init__(self, overrides: dict | None = None, answer_timeout: float = 60.0, degrade_recheck: float = 300.0,
-                 debug: bool = False, *, source: Path | None = None, client: ModelClient | None = None) -> None:
+                 debug: bool = False, *, source: Path | None = None, client: ModelClient | None = None,
+                 database: Path | None = None, ocr: str = "auto", language: str = "rus") -> None:
         values = overrides or {}
         if client is not None and _SETTINGS_KEYS.intersection(values):
             raise ValueError("Настройки моделей уже заданы в client")
         self._late_overrides = sorted(set(values) - _SETTINGS_KEYS - {"DATA_DIR"})
         self._data_dir = Path(values["DATA_DIR"]) if values.get("DATA_DIR") else None
         self._source = source
+        self._ingestion = dict(database=database, ocr=ocr, language=language)
         self._owns_client = client is None
         self.client = client or ModelClient(config.ModelSettings.from_env(values))
         self.answer_timeout = float(answer_timeout)
@@ -69,8 +71,9 @@ class LegalAssistant:
                             source = find_kb(self._data_dir)
                             if source is None:
                                 raise ValueError("В DATA_DIR нет базы знаний")
-                        corpus = Corpus(source)
+                        corpus = Corpus(source, **self._ingestion)
                         if self._source is None:
+                            corpus.metadata.clear()
                             corpus.kb.demo_references = True
                         idx = corpus.index
                         if self.client.settings.base_url:
@@ -177,6 +180,12 @@ class LegalAssistant:
             self._degraded_since = None
 
     # ------------------------------------------------------------------ документы
+    def search(self, query: str, limit: int = 5, kind: str | None = None) -> list[dict]:
+        """Поиск в прогретом корпусе без вызова чат-модели."""
+        if not self._ready():
+            raise RuntimeError("База знаний не загружена")
+        return self._corpus.search(query, limit, kind)
+
     def list_documents(self) -> list[dict]:
         return self._corpus.list_documents() if self._ready() else []
 

@@ -31,3 +31,7 @@ eval/chunks/index.html
 
 # Personal notes (not for the repo)
 PROJECT_OVERVIEW.md
+
+# Локальная история документов, поисковый индекс и кэш эмбеддингов
+*.sqlite
+*.sqlite-*

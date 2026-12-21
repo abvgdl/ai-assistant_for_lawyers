@@ -2,10 +2,17 @@ services:
   web:
     environment:
       KB_SOURCE: /corpus
+      KB_DATABASE: /app/cache/corpus.sqlite
+      KB_OCR: ${KB_OCR:-auto}
+      KB_OCR_LANG: ${KB_OCR_LANG:-rus}
     volumes:
+      - corpus_cache:/app/cache
       - type: bind
         source: ${KB_HOST_DIR:?Set KB_HOST_DIR to a document directory}
         target: /corpus
         read_only: true
         bind:
           create_host_path: false
+
+volumes:
+  corpus_cache:

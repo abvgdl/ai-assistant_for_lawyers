@@ -568,30 +568,34 @@ class KB:
         return [d for d in self.docs if d.kind == "law"]
 
 
+def parse_document(path: str, raw_text: str, doc_idx: int, start_idx: int) -> tuple[Doc, list[Chunk]]:
+    text, removed = sanitize(raw_text)
+    kind = "law" if is_law(path, text) else "company"
+    doc = Doc(idx=doc_idx, path=path, kind=kind, label=label_from_path(path), title="", text=text.strip(),
+              removed=removed)
+    if removed:
+        log(f"Удалены встроенные инструкции ({len(removed)}) в документе: {doc.label}")
+    if kind == "company":
+        company_meta(doc)
+        doc.amendments = company_amendments(doc)
+        new = company_chunks(doc, start_idx)
+    else:
+        new = parse_law(doc, start_idx)
+    for c in new:
+        c.search = f"{doc.search_extra or doc.title}. {c.label}. {c.text}"
+    locate_chunks(doc, new)
+    return doc, new
+
+
 def build_kb(source: Path | None = None) -> KB:
     docs: list[Doc] = []
     chunks: list[Chunk] = []
     for path, raw_text in load_raw_docs(source):
-        text, removed = sanitize(raw_text)
-        kind = "law" if is_law(path, text) else "company"
-        doc = Doc(idx=len(docs), path=path, kind=kind, label=label_from_path(path), title="", text=text.strip(),
-                  removed=removed)
-        if removed:
-            log(f"Удалены встроенные инструкции ({len(removed)}) в документе: {doc.label}")
-        if kind == "company":
-            company_meta(doc)
-            doc.amendments = company_amendments(doc)
-            new = company_chunks(doc, len(chunks))
-        else:
-            new = parse_law(doc, len(chunks))
+        doc, new = parse_document(path, raw_text, len(docs), len(chunks))
         docs.append(doc)
-        for c in new:
-            c.search = f"{doc.search_extra or doc.title}. {c.label}. {c.text}"
         chunks.extend(new)
     log(f"Документов компании: {sum(d.kind == 'company' for d in docs)}, законов: "
         f"{sum(d.kind == 'law' for d in docs)}, фрагментов: {len(chunks)}")
-    for d in docs:
-        locate_chunks(d, [c for c in chunks if c.doc == d.idx])
     return KB(docs, chunks, demo_references=source is None)
 
 

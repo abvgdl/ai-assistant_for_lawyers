@@ -8,7 +8,10 @@ import json
 import math
 import operator
 import sys
+import sqlite3
+from contextlib import closing
 import time
+from collections import Counter
 from array import array
 from contextvars import copy_context
 from pathlib import Path
@@ -28,17 +31,15 @@ if TYPE_CHECKING:
 
 
 class Index:
-    def __init__(self, kb: KB) -> None:
+    def __init__(self, kb: KB, *, terms=None, database=None) -> None:
+        self.database = database
         self.kb = kb
         self.k1, self.b = 1.5, 0.75
         self.postings: dict[str, list[tuple[int, int]]] = {}
         self.lens: list[int] = []
         for c in kb.chunks:
-            toks = tokenize(c.search)
-            self.lens.append(len(toks))
-            tf: dict[str, int] = {}
-            for t in toks:
-                tf[t] = tf.get(t, 0) + 1
+            tf = Counter(tokenize(c.search)) if terms is None else terms[c.idx]
+            self.lens.append(sum(tf.values()))
             for t, f in tf.items():
                 self.postings.setdefault(t, []).append((c.idx, f))
         n = max(1, len(kb.chunks))
@@ -64,8 +65,20 @@ class Index:
         texts = [c.search[:1200] for c in self.kb.chunks]
         if not texts or not model_settings().base_url:
             return
-        batches = [list(range(i, min(i + 16, len(texts)))) for i in range(0, len(texts), 16)]
         vecs: list[list[float] | None] = [None] * len(texts)
+        missing = list(range(len(texts)))
+        if self.database:
+            settings = model_settings()
+            namespace = settings.base_url + "\0" + settings.embed_model + "\0"
+            keys = [hashlib.sha256((namespace + text).encode()).hexdigest() for text in texts]
+            with closing(sqlite3.connect(self.database)) as db:
+                db.execute("CREATE TABLE IF NOT EXISTS vectors(id TEXT PRIMARY KEY, data TEXT)")
+                for i, key in enumerate(keys):
+                    row = db.execute("SELECT data FROM vectors WHERE id=?", (key,)).fetchone()
+                    if row:
+                        vecs[i] = json.loads(row[0])
+            missing = [i for i, v in enumerate(vecs) if v is None]
+        batches = [missing[i:i+16] for i in range(0, len(missing), 16)]
 
         def run(batch: list[int]) -> None:
             res = embed([texts[i] for i in batch])
@@ -83,6 +96,14 @@ class Index:
             log(f"Эмбеддинги недоступны ({reason}), работаем на BM25")
             self.vecs = None
             return
+        if len({len(v) for v in vecs}) != 1 or not vecs[0]:
+            log("Размерности эмбеддингов не совпадают. Проверьте модель и кэш")
+            self.vecs = None
+            return
+        if self.database and missing:
+            with closing(sqlite3.connect(self.database)) as db, db:
+                db.executemany("INSERT OR REPLACE INTO vectors VALUES (?,?)",
+                               [(keys[i], json.dumps(vecs[i])) for i in missing])
         self.vecs = vecs  # type: ignore[assignment]
         runtime.current().flags.dense = True
         log(f"Эмбеддинги базы готовы: {len(texts)} фрагментов за {time.monotonic() - t0:.1f} c")

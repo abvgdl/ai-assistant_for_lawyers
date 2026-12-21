@@ -15,6 +15,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     DATA_DIR=/app/data
 WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-rus \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt /tmp/requirements-core.txt
 COPY web/requirements.txt /tmp/requirements-web.txt
@@ -28,7 +30,7 @@ COPY data/knowledge-base.zip data/demo_questions.csv ./data/
 COPY web/__init__.py web/server.py ./web/
 COPY --from=frontend /build/dist ./web/frontend/dist
 
-RUN useradd --create-home --uid 10001 app && chown -R app /app
+RUN mkdir -p /app/cache && useradd --create-home --uid 10001 app && chown -R app /app
 USER app
 
 EXPOSE 8000
