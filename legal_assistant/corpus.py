@@ -6,13 +6,18 @@ from pathlib import Path
 
 import kb as K
 from index import Index
+from .chunking import ChunkingConfig, TOKEN
 from .ingestion import ingest
 
 
 class Corpus:
     """Один снимок базы. Создание и поиск по BM25 не обращаются к провайдеру моделей."""
 
-    def __init__(self, source: Path | None = None, *, database=None, ocr="auto", language="rus"):
+    def __init__(self, source: Path | None = None, *, database=None, ocr="auto", language="rus",
+                 chunking: ChunkingConfig | None = None):
+        self.chunking = chunking or ChunkingConfig()
+        if source is None and self.chunking.strategy != "legacy":
+            raise ValueError("Для выбора стратегии укажите источник")
         self.metadata, self.stats = {}, {}
         if source is None:
             self.kb = K.build_kb()
@@ -20,11 +25,11 @@ class Corpus:
                 raise ValueError("База не содержит доступных для поиска документов")
             self.index = Index(self.kb)
         else:
-            self.kb, self.index, self.metadata, self.stats = ingest(Path(source), database, ocr, language)
+            self.kb, self.index, self.metadata, self.stats = ingest(Path(source), database, ocr, language, self.chunking)
         self.ids = K.doc_ids(self.kb)
         self._by_id = {sid: self.kb.docs[i] for i, sid in self.ids.items()}
 
-    def search(self, query: str, limit: int = 5, kind: str | None = None) -> list[dict]:
+    def search(self, query: str, limit: int = 5, kind: str | None = None, *, expand=True) -> list[dict]:
         """Вернуть дословные выдержки, проверяемые через get_document по смещениям."""
         if not isinstance(query, str) or not query.strip():
             raise ValueError("Нужен непустой запрос")
@@ -32,7 +37,8 @@ class Corpus:
             raise ValueError("limit должен быть целым числом от 1 до 20")
         if kind not in (None, "company", "law"):
             raise ValueError("kind должен быть company или law")
-        hits = []
+        hits, seen = [], set()
+        remaining = self.chunking.context_tokens
         for idx, score in self.index.bm25(query):
             chunk = self.kb.chunks[idx]
             doc = self.kb.docs[chunk.doc]
@@ -40,16 +46,36 @@ class Corpus:
                 continue
             if not 0 <= chunk.start < chunk.end <= len(doc.text):
                 continue
+            start, end = chunk.start, chunk.end
+            extra = {}
+            if chunk.chunk_id:
+                extra = dict(chunk_id=chunk.chunk_id, strategy=chunk.strategy, section=chunk.section,
+                             article=chunk.article or doc.article, token_count=chunk.token_count,
+                             parent_id=chunk.parent_id)
+            if expand and chunk.parent_id:
+                if chunk.parent_id in seen:
+                    continue
+                seen.add(chunk.parent_id)
+                start, end = chunk.parent_start, chunk.parent_end
+                matches = list(TOKEN.finditer(doc.text, start, end))
+                if len(matches) > remaining:
+                    first = next(i for i, m in enumerate(matches) if m.start() == chunk.start)
+                    first = min(first, len(matches) - remaining)
+                    start, end = matches[first].start(), matches[first+remaining-1].end()
+                extra.update(child_start=chunk.start, child_end=chunk.end, token_count=min(len(matches), remaining))
+                remaining -= extra["token_count"]
             info = self.metadata.get(doc.idx, {})
-            pages = [i for i, (start, end, _) in enumerate(info.get("pages", []), 1)
-                     if start < chunk.end and end > chunk.start and end > start]
+            pages = [i for i, (left, right, _) in enumerate(info.get("pages", []), 1)
+                     if left < end and right > start and right > left]
             hits.append({
                 **{k: v for k, v in info.items() if k not in ("pages", "aliases")},
-                **({"pages": pages} if pages else {}),
+                **extra, **({"pages": pages} if pages else {}),
                 "doc_id": self.ids[doc.idx], "title": doc.title, "kind": doc.kind,
-                "clause": chunk.clause, "start": chunk.start, "end": chunk.end,
-                "quote": doc.text[chunk.start:chunk.end], "bm25": score,
+                "clause": chunk.clause, "start": start, "end": end,
+                "quote": doc.text[start:end], "bm25": score,
             })
+            if not remaining:
+                break
             if len(hits) == limit:
                 break
         return hits

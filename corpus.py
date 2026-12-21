@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from legal_assistant.corpus import Corpus
+from legal_assistant.corpus import Corpus, ChunkingConfig
 
 
 if __name__ == "__main__":
@@ -17,11 +17,13 @@ if __name__ == "__main__":
     parser.add_argument("--language", default="rus")
     parser.add_argument("--kind", choices=["company", "law"])
     parser.add_argument("--limit", type=int, default=5)
+    parser.add_argument("--chunking", type=json.loads, default={}, help="JSON с параметрами ChunkingConfig")
     args = parser.parse_args()
     try:
-        corpus = Corpus(args.source, database=args.database, ocr=args.ocr, language=args.language)
+        corpus = Corpus(args.source, database=args.database, ocr=args.ocr, language=args.language,
+                        chunking=ChunkingConfig(**args.chunking))
         result = (corpus.search(args.query, args.limit, args.kind) if args.query else
                   {"documents": len(corpus.kb.docs), "chunks": len(corpus.kb.chunks), **corpus.stats})
         print(json.dumps(result, ensure_ascii=False, indent=2))
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, TypeError) as exc:
         parser.error(str(exc))

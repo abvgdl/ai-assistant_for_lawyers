@@ -54,6 +54,14 @@ class Chunk:
     clause: str | None = None
     point: str | None = None
     sub: bool = False
+    strategy: str = "legacy"
+    chunk_id: str = ""
+    token_count: int = 0
+    section: str = ""
+    article: str = ""
+    parent_id: str | None = None
+    parent_start: int | None = None
+    parent_end: int | None = None
 
 
 def decode_bytes(raw: bytes) -> str:
@@ -568,7 +576,7 @@ class KB:
         return [d for d in self.docs if d.kind == "law"]
 
 
-def parse_document(path: str, raw_text: str, doc_idx: int, start_idx: int) -> tuple[Doc, list[Chunk]]:
+def parse_document(path: str, raw_text: str, doc_idx: int, start_idx: int, *, legacy=True) -> tuple[Doc, list[Chunk]]:
     text, removed = sanitize(raw_text)
     kind = "law" if is_law(path, text) else "company"
     doc = Doc(idx=doc_idx, path=path, kind=kind, label=label_from_path(path), title="", text=text.strip(),
@@ -578,7 +586,7 @@ def parse_document(path: str, raw_text: str, doc_idx: int, start_idx: int) -> tu
     if kind == "company":
         company_meta(doc)
         doc.amendments = company_amendments(doc)
-        new = company_chunks(doc, start_idx)
+        new = company_chunks(doc, start_idx) if legacy else []
     else:
         new = parse_law(doc, start_idx)
     for c in new:
