@@ -9,8 +9,13 @@ permissions:
 jobs:
   benchmark:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        depth: [10, 30]
     timeout-minutes: 35
     env:
+      RERANK_DEPTH: ${{ matrix.depth }}
       OMP_NUM_THREADS: '3'
       OPENBLAS_NUM_THREADS: '1'
       PYTHONHASHSEED: '0'
@@ -35,6 +40,6 @@ jobs:
           HF_HUB_OFFLINE: '1'
       - uses: actions/upload-artifact@v4
         with:
-          name: reranking-metrics
+          name: reranking-metrics-${{ matrix.depth }}
           path: experiments/reranking/results/
           if-no-files-found: error

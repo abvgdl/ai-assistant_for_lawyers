@@ -1,11 +1,13 @@
 import unittest
 import re
+from unittest.mock import patch
 
 from experiments.reranking.cases import build
 from experiments.reranking.run import reorder
 
 
 class RerankingTests(unittest.TestCase):
+    @patch("experiments.reranking.run.DEPTH", 10)
     def test_candidate_set_and_tail(self):
         pool = [(i, 20-i) for i in range(15)]
         for blend in (False, True):

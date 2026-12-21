@@ -1,6 +1,7 @@
 """Fixed comparisons. No tuning or selection on either split."""
 import json
 import math
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -9,7 +10,9 @@ from experiments.reranking.cases import build
 
 MODEL = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
 REV = "1427fd652930e4ba29e8149678df786c240d8825"
-DEPTH = 10
+DEPTH = int(os.environ.get("RERANK_DEPTH", "10"))
+if DEPTH not in (10, 30):
+    raise ValueError("Supported reranking depths: 10 and 30")
 
 
 def reorder(ranking, logits, blend=False):
@@ -71,7 +74,7 @@ def run(tmp):
     engine.prepare()
     ce = CrossEncoder()
     ce("проверка", ["прогрев"])
-    meta = dict(documents=len(docs), chunks=len(chunks), revision=REV, encoder=cfg.revision,
+    meta = dict(depth=DEPTH, documents=len(docs), chunks=len(chunks), revision=REV, encoder=cfg.revision,
                 corpus=sha(json.dumps(docs, sort_keys=True).encode()),
                 queries=sha(json.dumps(splits, sort_keys=True).encode()))
     print("META34", meta)
@@ -90,6 +93,8 @@ def run(tmp):
                 for key, ranking in (("base", baseline), ("ce", reorder(baseline, logits)),
                                      ("blend", reorder(baseline, logits, True))):
                     metrics[key] = score(spans, ranking, gold, False)[0]
+                    pool = set().union(*(spans[i][1] for i, _ in head))
+                    metrics[key]["pool_complete"] = int(all(e <= pool for e in gold))
                     orders[key] = [int(i) for i, _ in ranking[:DEPTH]]
                 data.append(dict(id=row["query_id"], kind=row["kind"], family=row["family"],
                                  mode=mode, metrics=metrics, orders=orders, logits=logits, ms=ms))
@@ -103,7 +108,7 @@ def run(tmp):
                             - d["metrics"]["base"]["budget1024"] == delta]
                 print("ROW34", split, mode, key, json.dumps(dict(
                     metrics={k:round(avg[k], 5) for k in ("budget512","budget1024","budget2048",
-                             "complete@5","complete@10","mrr@5","recall@5")},
+                             "pool_complete","complete@5","complete@10","mrr@5","recall@5")},
                     hits=[d["id"] for d in group if d["metrics"][key]["budget1024"]],
                     wins=changed(1), losses=changed(-1),
                     ms=[round(percentile([d["ms"] for d in group], p)) for p in (.5,.95)])))
