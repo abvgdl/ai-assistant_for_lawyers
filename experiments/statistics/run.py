@@ -136,7 +136,7 @@ def main():
         earlier(split)
         for suite in ("contracts","new"):
             reranking(suite,split)
-    reranking("previous","test")
+    reranking("previous","previous")
     for split in ("dev","test","previous"):
         for key in ("p","cluster_p"):
             family = [r for r in ROWS if r["split"]==split and r[key] is not None]
