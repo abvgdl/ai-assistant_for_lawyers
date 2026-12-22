@@ -1,0 +1,51 @@
+name: Paired inference
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/statistics-3-5]
+    paths: ['evaluation/paired.py', 'experiments/statistics/*.py', '.github/workflows/statistics.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  statistics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q numpy==1.26.4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50832495061
+          path: archive
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50832799955
+          path: archive
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50871409468
+          path: archive
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50874410568
+          path: archive
+      - run: |
+          find archive -type f | head -80
+          python -m experiments.statistics.run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-inference
+          path: statistics-results/
+          if-no-files-found: error
