@@ -150,6 +150,8 @@ def main():
     (OUT/"inputs.json").write_text(json.dumps(FILES,indent=2))
     print("TOTAL35",len(ROWS))
     for r in ROWS:
+        if any(r.get(k,1) <= .05 for k in ("p_holm","cluster_p_holm")):
+            print("ADJUSTED35",json.dumps(r))
         if r["split"]=="dev" or r["metric"] not in ("budget1024","complete@5","mrr@5","recall@5"):
             continue
         if r["control"] in ("hybrid","bm25","E00","main/E08/bm25") and r["variant"] in (
