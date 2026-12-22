@@ -101,26 +101,31 @@ def reranking(suite,split):
     engine = Paired(sources(suite,split))
     stage = "3.4-"+suite
     saved = {}
+    digest = None
     for depth in (10,30):
         folder = DATA/(f"reranking-metrics-{depth}" if suite=="contracts" else f"statutes-{suite}-{depth}")
         path, = folder.rglob(split+".json")
         meta = read(path.with_name("manifest.json"))
         if meta["depth"]!=depth or meta["corpus"]!="e22e0563acbfd60f35ea9ecaebb0b724c19456f7011094131e304ff738aa219c":
             raise ValueError(folder)
+        if digest and digest != meta["queries"]:
+            raise ValueError("Different question sets")
+        digest = meta["queries"]
         results = read(path)
         for mode in ("bm25","hybrid"):
             group = [r for r in results if r["mode"]==mode]
             if len(group)!=len(engine.ids):
                 raise ValueError((path,mode))
             def scores(key):
-                return {r["id"]:r["metrics"][key] for r in group}
+                # pool_complete depends on depth even when the ranking is unchanged.
+                return {r["id"]:{m:r["metrics"][key][m] for m in METRICS} for r in group}
             base = scores("base")
             if depth==10:
                 saved[mode] = base
                 if mode=="hybrid":
                     compare(engine,stage,split,"bm25",mode,saved["bm25"],base)
             elif saved[mode]!=base:
-                raise ValueError("Control changed across depths")
+                raise ValueError((suite,split,mode,"Control changed across depths"))
             for key in ("ce","blend"):
                 compare(engine,stage,split,mode,f"{mode}/{key}{depth}",base,scores(key))
 
